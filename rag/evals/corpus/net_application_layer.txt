@@ -1,0 +1,21 @@
+The Application Layer: Study Notes
+
+HTTP/1.1 keeps a TCP connection open between requests (a persistent connection) but still handles one request at a time on each connection, so browsers open several connections in parallel. HTTP/2 sends many requests at once over a single TCP connection using multiplexed binary frames, and it compresses headers with HPACK. HTTP/3 runs over QUIC instead of TCP.
+
+HTTP status codes are grouped by their first digit. 2xx means success, 3xx redirection, 4xx a client error and 5xx a server error. 200 OK means the request succeeded, 301 Moved Permanently tells clients to use a new address from now on, and 304 Not Modified tells a browser that its cached copy is still good.
+
+Among the client errors, 400 Bad Request means the server could not understand the request, 401 Unauthorized means the client must authenticate, 403 Forbidden means the server understood the request but refuses to allow it, 404 Not Found means the resource does not exist, and 429 Too Many Requests means the client has been rate limited.
+
+Among the server errors, 500 Internal Server Error is a general failure inside the server, 502 Bad Gateway means a gateway or proxy received an invalid reply from the server behind it, 503 Service Unavailable means the server is overloaded or down for maintenance, and 504 Gateway Timeout means the server behind the proxy did not answer in time.
+
+The Domain Name System translates names into addresses. The hierarchy has the root servers at the top, then top-level domain servers such as those for .com and .in, then the authoritative servers that hold the records of a domain. A recursive resolver does the searching on behalf of the client and caches the answers for the time given in each record's TTL.
+
+Common DNS record types are A, which maps a name to an IPv4 address, AAAA for an IPv6 address, CNAME for an alias that points to another name, MX for the mail servers of a domain, NS for its name servers and TXT for free text such as SPF and domain verification strings.
+
+DNS normally uses UDP on port 53 because queries and answers are small. TCP on port 53 is used when an answer is too large for one UDP packet and for zone transfers between name servers.
+
+Email uses several protocols and ports. SMTP carries mail between servers on port 25, and clients submit outgoing mail to their provider on port 587. A user reads mail with IMAP, which keeps messages on the server and uses port 143, or 993 when wrapped in TLS, or with POP3, which downloads the messages and uses port 110, or 995 when wrapped in TLS.
+
+HTTPS is HTTP carried inside a TLS session and uses port 443, while plain HTTP uses port 80 and SSH uses port 22. During the TLS handshake the server presents a certificate, the client checks it against trusted certificate authorities, and both sides derive shared session keys.
+
+A cookie is a small piece of data that a server asks the browser to store and send back with later requests. Servers use cookies to recognise a returning user, keep a login session and remember settings, because HTTP itself is stateless.

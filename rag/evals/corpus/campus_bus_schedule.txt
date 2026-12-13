@@ -1,0 +1,15 @@
+Campus Bus Schedule
+
+Route 1 (City Centre). Buses leave the City Centre at 7:15 am, 8:00 am and 8:45 am and leave the campus at 4:30 pm, 5:30 pm and 6:30 pm.
+
+Route 2 (Railway Station). Buses leave the railway station at 7:30 am and 8:30 am and leave the campus at 5:00 pm and 6:00 pm.
+
+Route 3 (North Gate Colony). One bus leaves the colony at 7:45 am and one bus leaves the campus at 5:15 pm.
+
+Route 4 (Hostel loop). This route serves hostel blocks C and D. Buses run between the hostel gate and the campus every 30 minutes from 8:00 am. The last bus leaves the campus at 8:10 pm.
+
+Route 5 (Hostel loop). This route serves hostel blocks A and B. Buses run between the hostel gate and the campus every 30 minutes from 8:00 am. The last bus leaves the campus at 9:00 pm.
+
+Passes. A monthly bus pass costs 600 rupees. A semester pass costs 3,000 rupees.
+
+Sundays and holidays. No buses run on Sundays and public holidays. During examination weeks one extra bus leaves the campus for the City Centre at 9:30 pm on route 1.

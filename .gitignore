@@ -1,0 +1,122 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# MindNest AI .gitignore
+# Anything here can be regenerated, or must never be committed (secrets, data, caches, local files).
+# Check what Git sees at any time with:  git status --ignored
+# Check why one path is ignored with:    git check-ignore -v <path>
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Secrets and local configuration ──────────────────────────────────────────
+# Real settings never go in Git. The *.example files are the templates and ARE committed.
+# Your own files live in config/ (config/.env, config/.env.production); the patterns also catch a stray copy anywhere else.
+.env
+.env.*
+!.env.example
+!.env.production.example
+config/.env
+config/.env.*
+!config/.env.example
+!config/.env.production.example
+*.pem
+*.key
+*.p12
+*.pfx
+google-credentials*.json
+client_secret*.json
+
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+.eggs/
+.venv/
+venv/
+build/
+dist/
+*.whl
+pip-wheel-metadata/
+.python-version
+
+# Tool caches (all regenerated on the next run)
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Claude Code and other local assistants keep per-computer settings here
+.claude/
+
+# Jupyter, if anyone experiments
+.ipynb_checkpoints/
+
+# ── Node / Next.js (the web app is in ui/) ───────────────────────────────────
+node_modules/
+.pnpm-store/
+.next/
+out/
+coverage/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Docker and local data ────────────────────────────────────────────────────
+# Compose keeps the database, queue and file storage in named volumes, outside this folder.
+pgdata/
+docker-compose.override.yml
+compose.override.yaml
+
+# ── Machine-learning model caches (BGE-M3 and the reranker are several GB) ──
+.cache/
+hf_cache/
+huggingface/
+models_cache/
+*.safetensors
+*.gguf
+*.onnx
+
+# ── Backups, logs, scratch ───────────────────────────────────────────────────
+backups/
+*.log
+*.sql.gz
+*.dump
+tmp/
+.tmp/
+*.bak
+*.orig
+*.rej
+
+# Delivery packages and safety copies made while working on this computer
+_backup/
+_to_delete/
+*.tgz
+*.tar.gz
+
+# Files Claude hands over (zips, logo drafts); anything worth keeping is moved into the project first
+Claude outputs/
+
+# ── Editors and operating systems ────────────────────────────────────────────
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Private notes (kept on this computer, not published) ─────────────────────
+# Interview preparation and the vulnerability-reporting note are for the owner only.
+# If a file below was committed earlier, ignoring it is not enough: run
+#   git rm --cached ops/docs/learning/INTERVIEW.md .github/SECURITY.md
+ops/docs/learning/INTERVIEW.md
+.github/SECURITY.md

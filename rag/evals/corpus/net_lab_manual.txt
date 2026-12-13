@@ -1,0 +1,27 @@
+NetLab-7 Training Router: Lab Manual (firmware 3.2.1)
+
+This manual covers the NetLab-7 training routers used in the Computer Networks laboratory, room C-310. Each bench has one NetLab-7 router, one managed switch and one patch panel. Benches are numbered B-01 to B-24.
+
+Error E-1101 means interface flapping. The port changed state more than five times in ten seconds, which almost always points to a damaged or loose cable. Replace the patch cable before changing any configuration.
+
+Error E-2047 means a VLAN mismatch on a trunk port. The two ends of the trunk disagree about the native VLAN. Set both ends to the same native VLAN ID and the error clears within thirty seconds.
+
+Error E-3310 means the DHCP pool is exhausted. Every address in the configured pool is already leased. Shorten the lease time or enlarge the pool with the command dhcp pool resize.
+
+Error E-4012 means the configuration checksum failed. The saved configuration file is corrupt and the router has started with defaults. Restore the last good file from the backup folder with the command cfg restore --last.
+
+Error E-5003 means fan 2 has stalled. Log off, switch the unit off and report the bench number to the lab technician. Do not run the router until the fan has been replaced.
+
+Error E-7788 means thermal shutdown. The router switches itself off when its internal temperature reaches 85 degrees Celsius. Let it cool for fifteen minutes and check that the vents are not covered.
+
+To reset a router to factory settings, hold the RST button for 12 seconds, until the STATUS LED blinks amber, and then release it. A factory reset erases the saved configuration and cannot be undone.
+
+Bench B-14 uses VLAN 214 and the subnet 10.14.0.0/24. In general, bench B-nn uses VLAN 2nn and the subnet 10.nn.0.0/24. The management address of every router is the first host address of its subnet.
+
+Run the built-in self-test with the command diag run --full. A full self-test takes 4 minutes 30 seconds, and the router is unreachable from the network while it runs.
+
+Patch cables are Cat6 and must not be longer than 100 metres on any link, although bench cables in this lab are all 2 metres. Yellow cables are crossover cables and blue cables are straight-through cables. Every cable must carry an asset tag in the format NL7-year-number, for example NL7-2025-031.
+
+The router power supply is protected by a fuse rated T2.5A 250V. Replace a blown fuse only with the same rating, and only after the power cord has been unplugged.
+
+The laboratory is open from 9:00 to 17:00 on weekdays. Students may not connect a console cable to a router that is switched on, and must record every fault in the bench log before leaving.

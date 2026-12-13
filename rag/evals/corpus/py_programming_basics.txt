@@ -1,0 +1,19 @@
+Python Programming: Study Notes
+
+In Python, a list is mutable and a tuple is immutable. A list comprehension such as [x * x for x in range(5)] builds a new list in one expression. A generator expression uses round brackets and produces values one at a time without storing them all, which saves memory for large sequences.
+
+A common mistake is to use a mutable default argument, as in def add(item, bucket=[]). The default list is created once, when the function is defined, so every call that uses the default shares the same list. The usual fix is to use None as the default and create a new list inside the function.
+
+A generator function contains the keyword yield. Calling it returns a generator object and runs the body only when values are requested, remembering where it stopped. Generators are used to read large files line by line and to build lazy pipelines.
+
+A decorator is a function that takes another function and returns a modified version of it. The syntax @decorator above a definition is a shortcut for func = decorator(func). Decorators are used for logging, timing, caching and access checks, and functools.wraps keeps the name and docstring of the wrapped function.
+
+The Global Interpreter Lock (GIL) in CPython allows only one thread to execute Python bytecode at a time. Threads therefore do not speed up CPU-bound code, although they help with input and output waits. For CPU-bound work the multiprocessing module uses separate processes, each with its own interpreter.
+
+The with statement runs setup and cleanup code around a block through a context manager, an object with __enter__ and __exit__ methods. Opening a file with with open(path) as f: guarantees that the file is closed even if an error occurs.
+
+Python's exceptions are handled with try, except, else and finally. The else block runs only when no exception was raised, and the finally block always runs. Raising an exception with raise ... from err keeps the original error as the cause.
+
+In Python 3.7 and later, dictionaries keep the order in which keys were inserted. A dictionary comprehension such as {k: v for k, v in pairs} builds a dictionary in one expression, and the get method returns a default instead of raising KeyError when a key is missing.
+
+Type hints such as def area(r: float) -> float do not change how the program runs, but tools like mypy use them to find mistakes before the program is run. The collections module offers Counter for counting items, defaultdict for dictionaries with automatic default values and deque for fast queues.

@@ -1,0 +1,19 @@
+Data Structures: Study Notes
+
+An array stores elements in consecutive memory, so reading element i takes constant time, O(1), but inserting or deleting in the middle takes O(n) because later elements must be shifted. A linked list gives O(1) insertion at a known node but needs O(n) to reach the i-th element.
+
+A stack follows last-in, first-out (LIFO) order with push and pop, and is used for function calls, undo and expression evaluation. A queue follows first-in, first-out (FIFO) order with enqueue and dequeue, and is used for scheduling and breadth-first search.
+
+A hash table maps keys to array positions through a hash function. Lookups, insertions and deletions take O(1) time on average but O(n) in the worst case, when many keys collide. Collisions are handled by chaining, which keeps a list in each slot, or by open addressing, which probes for another free slot. The load factor is the number of stored items divided by the number of slots, and tables are resized when it grows too high.
+
+A binary search tree keeps smaller keys in the left subtree and larger keys in the right subtree. Search, insert and delete take O(log n) on average but O(n) when the tree becomes a skewed chain, for example after inserting keys in sorted order. An AVL tree prevents this by keeping the heights of the two subtrees of every node within 1 of each other, using rotations.
+
+A binary heap is a complete binary tree in which every parent is smaller than its children (a min-heap) or larger (a max-heap). Reading the minimum takes O(1), insertion and removal of the minimum take O(log n), and building a heap from n items takes only O(n). Heaps are used for priority queues.
+
+A trie stores strings character by character along the edges of a tree, so looking up a word takes time proportional to its length and not to the number of words stored. Tries power autocomplete and spell checking.
+
+A graph can be stored as an adjacency list, which uses O(V + E) space and is best for sparse graphs, or as an adjacency matrix, which uses O(V squared) space and answers whether an edge exists in O(1). Breadth-first search uses a queue and finds shortest paths in unweighted graphs, while depth-first search uses a stack, or recursion.
+
+Dijkstra's algorithm finds shortest paths from one source in a graph with non-negative edge weights. With a binary heap as priority queue it runs in O((V + E) log V). It gives wrong answers when some edge weights are negative, and the Bellman-Ford algorithm, which takes O(V x E), is used instead.
+
+In Python, a list is a dynamic array, so append is amortised O(1) but list.insert(0, x) is O(n). The collections.deque gives O(1) appends and pops at both ends. A dict is a hash table that keeps insertion order since Python 3.7, and membership tests on a set or a dict take O(1) on average. A tuple is immutable and can be used as a dictionary key, while a list cannot.

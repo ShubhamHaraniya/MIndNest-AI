@@ -1,0 +1,19 @@
+Light and Optics: Study Notes
+
+Light travels through vacuum at about 3 x 10^8 metres per second. In a medium it travels more slowly, and the refractive index n of a medium is the speed of light in vacuum divided by its speed in the medium. Water has n of about 1.33, ordinary glass about 1.5 and diamond about 2.42.
+
+Reflection obeys two laws: the incident ray, the reflected ray and the normal lie in one plane, and the angle of incidence equals the angle of reflection. A plane mirror forms a virtual, upright image of the same size as the object, as far behind the mirror as the object is in front.
+
+Refraction is the bending of light as it passes from one medium to another. Snell's law states that n1 sin(theta1) = n2 sin(theta2), where the angles are measured from the normal. Light bends towards the normal when it enters a denser medium and away from the normal when it enters a rarer one.
+
+Total internal reflection happens when light travelling in the denser medium meets the boundary at an angle larger than the critical angle, and all of it is reflected back. The critical angle satisfies sin(theta_c) = n2 / n1, where n1 is the larger index. For water to air the critical angle is about 49 degrees, and for glass to air about 42 degrees.
+
+Optical fibres guide light by total internal reflection. The core has a higher refractive index than the cladding around it, so light that hits the boundary at a shallow angle is reflected again and again along the fibre with very little loss. Fibres carry internet traffic, and endoscopes use them to look inside the body.
+
+For a thin lens, the lens formula is 1/f = 1/v - 1/u, where f is the focal length, v the image distance and u the object distance, all measured with the sign convention from the optical centre. The linear magnification is m = v/u.
+
+The power of a lens is the reciprocal of its focal length in metres, P = 1/f, and is measured in dioptres (D). A convex lens of focal length 25 cm has a power of +4 D, and a concave lens of focal length 50 cm has a power of -2 D. When lenses are placed in contact their powers add.
+
+In Young's double-slit experiment, light from two narrow slits forms a pattern of bright and dark fringes on a screen. The fringe width is beta = lambda D / d, where lambda is the wavelength, D the distance from the slits to the screen and d the distance between the slits. The pattern is evidence that light behaves as a wave.
+
+Diffraction is the spreading of a wave as it passes through a narrow opening or around an obstacle, and it is most noticeable when the opening is about as wide as the wavelength. Polarisation shows that light is a transverse wave: a polariser lets through only the vibrations along one direction.

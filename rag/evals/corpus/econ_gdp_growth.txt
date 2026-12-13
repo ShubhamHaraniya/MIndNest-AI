@@ -1,0 +1,19 @@
+GDP and Economic Growth: Study Notes
+
+Gross Domestic Product (GDP) is the total market value of all final goods and services produced inside a country in a year. Only final goods are counted, so the flour sold to a bakery is left out and the bread sold to a customer is included, which avoids counting the same value twice.
+
+By the expenditure approach, GDP = C + I + G + (X - M), where C is household consumption, I is investment, G is government spending, X is exports and M is imports. The income approach adds up wages, rent, interest and profit, and the output approach adds up the value added at each stage of production. All three give the same total.
+
+Nominal GDP is measured at the prices of the current year, so it grows when prices rise even if nothing more is produced. Real GDP is measured at the prices of a fixed base year and shows true growth in output. The GDP deflator is nominal GDP divided by real GDP, multiplied by 100, and it measures how much prices have risen across everything produced in the country.
+
+The GDP deflator differs from the Consumer Price Index in two ways. The deflator covers all goods and services produced domestically, including investment goods and government services, whereas CPI covers only a basket of consumer goods. The deflator also leaves out imports, whereas CPI includes imported goods that households buy, and the basket of the deflator changes every year while the CPI basket is fixed.
+
+GNP is the value of goods and services produced by a country's residents wherever they work, so GNP = GDP + net factor income from abroad. A country whose citizens earn a lot abroad has a GNP higher than its GDP.
+
+The expenditure multiplier shows how a change in spending is magnified through the economy. It equals 1 / (1 - MPC), where MPC is the marginal propensity to consume. If MPC is 0.8, the multiplier is 5, so an extra 100 crore rupees of government spending raises GDP by up to 500 crore rupees.
+
+Fiscal policy uses government spending and taxation to steer the economy. The fiscal deficit is total government expenditure minus total receipts other than borrowing, so it equals the amount the government must borrow in the year. Automatic stabilisers, such as progressive income tax and unemployment benefits, soften recessions without any new decision.
+
+Okun's law says that when real GDP growth falls about 2 percentage points below its potential, the unemployment rate rises by about 1 percentage point. The Solow growth model explains long-run growth through saving, population growth and technological progress, and predicts that economies with the same fundamentals converge to similar income levels.
+
+The Human Development Index (HDI) is not based on income alone. It combines life expectancy at birth, expected and mean years of schooling, and gross national income per capita, and it takes values between 0 and 1.

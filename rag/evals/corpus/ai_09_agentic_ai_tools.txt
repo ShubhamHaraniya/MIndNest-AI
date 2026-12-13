@@ -1,0 +1,2884 @@
+1 RAG Frameworks
+2 AI Agent Frameworks
+
+RAG and Agentic AI
+Frameworks and Tools
+
+3 LangChain vs LangGraph
+4 LLM & RAG Evaluation
+5 LLM Observability, Tracing & Debugging
+6 Quick Reference
+
+LangChain, LlamaIndex, Haystack, LangGraph, CrewAI, OpenAI Agents
+SDK, Google ADK, Microsoft Agent Framework, DeepEval, Ragas,
+LangSmith, Langfuse and Arize Phoenix: what each does, with code
+that was run.
+
+5 sections · 81 syllabus entries · every 'tested' example ran offline against the installed versions (APIs change fast: pin versions and check the docs)
+
+Syllabus coverage map
+Each section has a divider listing its exact entries (group headings and sub-topics), followed by in-depth slides
+
+RAG & Agentic AI frameworks and tools
+
+Section
+
+Slides
+
+RAG Frameworks
+
+3-27
+
+AI Agent Frameworks
+
+28-49
+
+LangChain vs LangGraph
+
+50-57
+
+LLM & RAG Evaluation
+
+58-70
+
+LLM Observability, Tracing & Debugging
+
+71-81
+
+IN THIS SECTION
+LangChain
+Document Loaders
+
+RAG Frameworks
+
+Text Splitters
+Embeddings and Vector Store Integrations
+Retrievers
+Chains and RAG Pipelines
+Output Parsers
+Building RAG Applications
+LlamaIndex
+Data Connectors
+Documents and Nodes
+Indexing
+Retrievers
+Query Engines
+Response Synthesis
+Building RAG Applications
+Haystack
+Components
+
+Build retrieval-augmented applications with LangChain, LlamaIndex and
+Haystack.
+
+Pipelines
+Document Stores
+Retrievers
+Building RAG Applications
+
+The tooling landscape and how this deck was tested
+
+1 · RAG Frameworks
+
+RAG frameworks
+LangChain · LlamaIndex · Haystack
+
+Agent frameworks
+LangGraph · CrewAI · OpenAI Agents SDK · Google ADK · Microsoft Agent Framework
+
+Evaluation
+DeepEval · Ragas
+
+Your application
+prompts, data, business logic
+Model APIs / local models
+
+Observability
+LangSmith · Langfuse · Arize Phoenix
+
+build it > orchestrate it > measure it > watch it in production
+Five kinds of tools around your LLM application
+
+Package (tested version)
+
+Version
+
+langchain / langchain-core / langchain-community
+
+1.4.9 / 1.7.6 / 0.4.2
+
+llama-index-core
+
+0.14.25
+
+haystack-ai
+
+3.4.1
+
+langgraph
+
+1.2.20
+
+Tests ran offline with a small policy knowledge base, a hashing-based embedding (real similarity, no API) and an extractive stand-in for the LLM. Swap in a real model for
+production. APIs shown match these versions.
+
+LangChain: what it provides
+• LangChain: open-source framework of building
+blocks and integrations for LLM applications:
+models, prompts, tools, retrievers, vector stores,
+parsers, agents
+• Split into packages: langchain-core (interfaces,
+LCEL), langchain (agents and high-level helpers),
+langchain-community (many integrations),
+partner packages ( langchain-openai ...),
+
+1 · RAG Frameworks
+
+Loader
+
+Splitter
+
+Embeddings
+
+Vector store
+
+Retriever
+
+Prompt
+
+Model
+
+Parser
+
+files, web, DB
+
+chunks + metadata
+
+text > vectors
+
+index
+
+top-k
+
+template
+
+chat LLM
+
+str / JSON / Pydantic
+
+offline indexing: loader > splitter > embeddings > vector store online query: retriever > prompt > model > parser
+
+LCEL composes the online half: {context: retriever, question: passthrough} | prompt | model | parser
+
+Indexing pipeline, then the online RAG chain
+
+langchain-text-splitters
+
+• Everything is a Runnable: same invoke /
+batch / stream interface; composed with the
+pipe operator (LCEL)
+• Version 1.x refocused langchain on
+create_agent ; older chain classes live
+elsewhere: check migration notes (verify)
+
+Document loaders (LangChain, tested)
+from langchain_community.document_loaders
+import DirectoryLoader, TextLoader
+docs = DirectoryLoader("policies/",
+glob="*.txt", loader_cls=TextLoader).load()
+# docs[0].page_content,
+docs[0].metadata["source"]
+
+1 · RAG Frameworks
+
+• A loader turns a source (files, PDFs,
+web pages, databases, Notion, S3 ...)
+into Document objects:
+page_content + metadata
+• Tested: loaded 6 files; metadata keys
+['source'] (source path)
+• Hundreds of loaders in langchaincommunity and partner packages; add
+your own metadata (author, date,
+access level) for filtering and citations
+• .lazy_load() streams large sources
+
+Text splitters (LangChain, tested)
+from langchain_text_splitters import
+RecursiveCharacterTextSplitter
+sp =
+RecursiveCharacterTextSplitter(chunk_size=120,
+chunk_overlap=30)
+chunks = sp.split_text(long_text)
+
+Example. Tested: a 1,188-character text
+became 13 chunks (longest 119
+characters). Chunk 1 starts 'Refunds are
+allowed within 30 days of purchase wit',
+chunk 2 starts 'for refunds. Standard
+shipping takes 3 to 5 busine': the
+overlap repeats the end of one chunk.
+
+1 · RAG Frameworks
+
+• RecursiveCharacterTextSplitter:
+tries paragraph, line, sentence, word
+separators in order: the default
+choice
+• MarkdownHeaderTextSplitter keeps
+headings as metadata: tested result
+{'h1': 'Policy', 'h2': 'Refunds'}
+• Also token-based, code-aware and
+semantic splitters
+• Chunk size and overlap trade
+context against precision
+
+Embeddings and vector store integrations (LangChain, tested)
+
+from langchain_core.embeddings import Embeddings
+from langchain_core.vectorstores import
+InMemoryVectorStore
+class HashEmb(Embeddings):
+# any model: implement 2 methods
+def embed_documents(self, texts): ...
+def embed_query(self, text): ...
+vs = InMemoryVectorStore(embedding=HashEmb());
+vs.add_documents(docs)
+vs.similarity_search_with_score(query, k=3)
+
+1 · RAG Frameworks
+
+• Embeddings interface:
+embed_documents , embed_query ;
+integrations for hosted and local models
+• Vector store interface: add_documents ,
+similarity_search , as_retriever ;
+integrations: Chroma, FAISS, pgvector,
+Qdrant, Pinecone, Elasticsearch and
+more (verify current list)
+• Tested search for 'How many days do I
+have to get a refund?': [['refund.txt',
+0.48], ['shipping.txt', 0.258],
+['support.txt', 0.0]]
+
+Retrievers (LangChain, tested)
+retriever =
+vs.as_retriever(search_kwargs={"k": 2})
+retriever.invoke("How many days do I have to
+get a refund?")
+
+Example. Tested top-2: ['refund.txt',
+'shipping.txt']. The refund policy ranks first.
+
+1 · RAG Frameworks
+
+• A retriever maps a query string to a list
+of Documents (a Runnable, so it
+composes in chains)
+• Created from vector stores
+( as_retriever ) with search_type :
+similarity, mmr (diversity), score
+threshold
+• Other retrievers: multi-query, parentdocument, self-query (metadata filters),
+ensemble/hybrid, contextual
+compression, BM25
+• Any custom function can be a retriever
+
+Chains and RAG pipelines (LangChain, tested)
+
+1 · RAG Frameworks
+
+Loader
+
+Splitter
+
+Embeddings
+
+Vector store
+
+Retriever
+
+Prompt
+
+Model
+
+Parser
+
+files, web, DB
+
+chunks + metadata
+
+text > vectors
+
+index
+
+top-k
+
+template
+
+chat LLM
+
+str / JSON / Pydantic
+
+offline indexing: loader > splitter > embeddings > vector store online query: retriever > prompt > model > parser
+
+LCEL composes the online half: {context: retriever, question: passthrough} | prompt | model | parser
+
+Retrieve, format, prompt, generate, parse
+rag_chain = ({"context": retriever | format_docs, "question": RunnablePassthrough()}
+| prompt | llm | StrOutputParser())
+rag_chain.invoke("How many days do I have to get a refund?")
+
+Example. Tested: chain type RunnableSequence with steps ['RunnableParallel', 'ChatPromptTemplate',
+'RunnableLambda', 'StrOutputParser']; answer 'Refunds are allowed within 30 days of purchase with a valid
+receipt.'.
+
+Output parsers (LangChain, tested)
+from langchain_core.output_parsers import
+PydanticOutputParser
+class Answer(BaseModel): answer: str; days: int
+parser = PydanticOutputParser(pydantic_object=Answer)
+parser.parse('{"answer": "30 days", "days":
+30}')
+# -> typed object
+
+1 · RAG Frameworks
+
+• Parsers turn model text into structured data:
+StrOutputParser , JsonOutputParser ,
+PydanticOutputParser , list/enum/XML
+parsers
+• Tested valid parse: {'answer': '30 days', 'days':
+30}
+• Tested invalid output (missing field):
+OutputParserException: Failed to parse
+Answer from completion {"answer": "30
+days"}
+• Prefer the model's structured output / toolcalling support where available
+( llm.with_structured_output(Answer) );
+catch parser errors and retry
+
+Building a RAG application with LangChain
+1. Load documents with a loader; attach
+metadata
+2. Split into chunks
+3. Embed and store in a vector store
+4. Create a retriever (k, search type, filters)
+5. Compose the chain: retrieve > format >
+prompt > model > parser
+6. Add citations (source metadata),
+streaming, caching
+7. Evaluate (section 4) and trace (section
+
+1 · RAG Frameworks
+
+Example. End-to-end tested (offline,
+extractive stand-in for the LLM): question
+'How many days do I have to get a refund?' >
+answer 'Refunds are allowed within 30 days
+of purchase with a valid receipt.'.
+Replace the stand-in with a chat model from a
+provider package; the rest of the pipeline is
+unchanged.
+
+LlamaIndex: what it provides
+• LlamaIndex: framework focused on
+connecting LLMs to your data: ingestion,
+indexing, retrieval, query engines, agents
+• Core abstractions: Document, Node
+(chunk with relationships), Index,
+Retriever, Query Engine, Response
+Synthesizer
+• Strong data tooling: many connectors
+(LlamaHub), node parsers, ingestion
+pipelines, metadata filters, property
+graphs
+• Package: llama-index-core (tested
+0.14.25) plus integration packages
+
+1 · RAG Frameworks
+
+Data connector
+
+Documents
+
+Nodes
+
+Index
+
+Retriever
+
+Response synthesizer
+
+SimpleDirectoryReader
+
+text + metadata
+
+chunks + relations
+
+VectorStoreIndex
+
+top-k nodes
+
+compact / refine / tree
+
+Query engine = retriever + response synthesizer (+ optional node post-processors)
+synthesis LLM calls for 6 retrieved nodes (tested): compact 1, refine 6, tree_summarize 1, simple_summarize 1
+
+Data to answer
+
+Data connectors (LlamaIndex, tested)
+from llama_index.core import
+SimpleDirectoryReader
+documents =
+SimpleDirectoryReader("policies/").load_data()
+
+Example. Tested: 6 Document objects;
+automatic metadata keys
+['creation_date', 'file_name',
+'file_path'].
+
+1 · RAG Frameworks
+
+• A data connector (reader) loads
+data from files, databases, APIs and
+SaaS tools into Documents
+• SimpleDirectoryReader handles
+many file types; LlamaHub offers
+hundreds of community readers
+• Metadata (file name, dates, custom
+fields) travels with every chunk: use
+it for filtering and citations
+
+Documents and nodes (LlamaIndex, tested)
+
+1 · RAG Frameworks
+
+• Document: a whole source item; Node:
+a chunk ( TextNode ) that is the unit of
+indexing and retrieval
+• Nodes keep relationships to their
+source document and neighbours
+(previous/next): enables 'sentence
+window' and 'auto-merging' retrievers
+• Tested: 6 TextNode objects;
+relationships of node 0: {'SOURCE':
+'6ead6ae6'}
+• Node parsers: sentence, token,
+semantic, hierarchical, markdown, code
+
+from llama_index.core.node_parser import
+SentenceSplitter
+nodes = SentenceSplitter(chunk_size=40,
+chunk_overlap=8).get_nodes_from_documents(documents)
+nodes[0].relationships
+# SOURCE, PREVIOUS, NEXT, PARENT, CHILD
+
+Indexing (LlamaIndex)
+from llama_index.core import
+VectorStoreIndex
+index = VectorStoreIndex(nodes,
+embed_model=embed_model)
+
+• An index organises nodes for
+retrieval; VectorStoreIndex
+embeds nodes and stores vectors (in
+memory or in an external vector
+database)
+
+1 · RAG Frameworks
+
+Index type
+
+Use
+
+VectorStoreIndex
+
+semantic similarity
+search (default)
+
+SummaryIndex
+
+iterate over all nodes
+(summarisation)
+
+TreeIndex
+
+hierarchical summaries
+
+KeywordTableIndex keyword lookup
+PropertyGraphIndex knowledge graph
+retrieval (verify current
+API)
+
+Persist indexes to disk or a vector store so
+you do not re-embed on every start.
+
+Retrievers (LlamaIndex, tested)
+retriever =
+index.as_retriever(similarity_top_k=3)
+hits =
+retriever.retrieve("How many days do I have
+to get a refund?")
+# NodeWithScore: .node, .score
+
+Example. Tested hits: [['refund.txt',
+0.453], ['shipping.txt', 0.214],
+['support.txt', 0.0]] (file, score).
+
+1 · RAG Frameworks
+
+• A retriever returns NodeWithScore
+objects
+• Variants: vector, BM25, hybrid
+(fusion), auto-merging, recursive,
+router (pick among indexes), queryfusion
+• Metadata filters limit retrieval
+( MetadataFilters )
+• Node post-processors rerank or
+filter results before synthesis
+
+Query engines (LlamaIndex, tested)
+query_engine = index.as_query_engine(llm=llm,
+similarity_top_k=3)
+response = query_engine.query("How many days do I
+have to get a refund?")
+str(response); response.source_nodes
+
+1 · RAG Frameworks
+
+• A query engine = retriever + response
+synthesizer: question in, answer +
+sources out
+• Tested: engine type
+RetrieverQueryEngine; answer 'Refunds
+are allowed within 30 days of purchase
+with a valid receipt.'; source files
+['refund.txt', 'shipping.txt', 'support.txt']
+• Other engines: chat engine (memory),
+sub-question engine, router engine, textto-SQL, agents
+• response.source_nodes gives citations
+
+Response synthesis (LlamaIndex, tested)
+
+1 · RAG Frameworks
+
+Data connector
+
+Documents
+
+Nodes
+
+Index
+
+Retriever
+
+Response synthesizer
+
+SimpleDirectoryReader
+
+text + metadata
+
+chunks + relations
+
+VectorStoreIndex
+
+top-k nodes
+
+compact / refine / tree
+
+Query engine = retriever + response synthesizer (+ optional node post-processors)
+synthesis LLM calls for 6 retrieved nodes (tested): compact 1, refine 6, tree_summarize 1, simple_summarize 1
+
+How retrieved nodes become an answer
+
+response_mode
+
+How it works
+
+LLM calls for 6 nodes (tested)
+
+compact
+
+pack as many chunks as fit in one prompt
+
+refine
+
+answer from chunk 1, then refine with each next chunk
+
+tree_summarize
+
+summarise chunks hierarchically
+
+simple_summarize
+
+truncate and use one prompt
+
+Calls cost money and time: refine makes one call per chunk; compact is the usual default.
+
+Building a RAG application with LlamaIndex
+documents =
+SimpleDirectoryReader("policies/").load_data()
+nodes = SentenceSplitter(chunk_size=512,
+chunk_overlap=50).get_nodes_from_documents(documents)
+index =
+VectorStoreIndex(nodes)
+# embeds with the configured model
+engine = index.as_query_engine(similarity_top_k=3)
+print(engine.query("How many days do I have to get a
+refund?"))
+
+1 · RAG Frameworks
+
+• Few lines to a working app: reader, parser,
+index, engine
+• Configure models globally ( Settings.llm ,
+Settings.embed_model ) or pass them per
+component
+• Tested end to end (custom embedding and
+extractive LLM): 'Refunds are allowed within
+30 days of purchase with a valid receipt.'
+with sources ['refund.txt', 'shipping.txt',
+'support.txt']
+• Next: persist the index, add metadata filters,
+rerankers, evaluation and tracing
+
+Haystack: what it provides
+
+• Haystack (deepset): framework for
+production search and RAG pipelines
+built from typed components
+• Core ideas: Component (a unit with
+typed inputs/outputs), Pipeline (a
+graph of components), Document
+Store, Retrievers
+• Strengths: explicit, inspectable
+pipelines; serialisation to YAML; many
+integrations
+• Package haystack-ai (tested 3.4.1)
+
+1 · RAG Frameworks
+
+retriever
+InMemoryBM25Retriever
+
+documents
+
+prompt_builder
+PromptBuilder
+
+prompt
+
+generator
+custom @component
+
+tested connections: retriever.documents > prompt_builder.documents ; prompt_builder.prompt > generator.prompt
+typed sockets: connect('retriever.documents', 'prompt_builder.documents')
+
+Components connected by typed sockets
+
+Components (Haystack, tested)
+from haystack import component
+@component
+class ExtractiveGenerator:
+@component.output_types(replies=list[str])
+def run(self, prompt: str):
+return {"replies":
+[best_sentence(prompt)]}
+
+1 · RAG Frameworks
+
+• A component is a class with a run()
+method; inputs come from its signature,
+outputs from
+@component.output_types
+
+• Built-ins: converters, preprocessors,
+embedders, retrievers, prompt builders,
+generators, rankers, routers
+• Tested: custom component used as the
+generator in a pipeline; typed sockets
+are checked when you connect
+components
+• Keep components single-purpose so
+pipelines stay readable
+
+Pipelines (Haystack, tested)
+p = Pipeline()
+p.add_component("retriever",
+InMemoryBM25Retriever(document_store=store,
+top_k=2))
+p.add_component("prompt_builder",
+PromptBuilder(template=TEMPLATE))
+p.add_component("generator", ExtractiveGenerator())
+p.connect("retriever.documents",
+"prompt_builder.documents")
+p.connect("prompt_builder.prompt",
+"generator.prompt")
+p.run({"retriever": {"query": q},
+"prompt_builder": {"question": q}})
+
+1 · RAG Frameworks
+
+• A pipeline is a directed graph:
+add_component , connect , run
+• Tested components ['generator',
+'prompt_builder', 'retriever']; connections
+[['retriever.documents',
+'prompt_builder.documents'],
+['prompt_builder.prompt',
+'generator.prompt']]
+• Supports branching, loops (with limits) and
+routing; include_outputs_from returns
+intermediate results
+• Serialise with to_dict() / YAML to version
+and deploy pipelines
+
+Document stores (Haystack, tested)
+from haystack import Document
+from haystack.document_stores.in_memory
+import InMemoryDocumentStore
+store = InMemoryDocumentStore()
+store.write_documents([Document(content=text,
+meta={"file": name}) for name, text in
+docs])
+store.count_documents()
+
+Example. Tested: 6 documents written
+to the in-memory store.
+
+1 · RAG Frameworks
+
+• A document store holds documents
+(and embeddings) and serves
+retrievers
+• In-memory for development;
+integrations for Elasticsearch/
+OpenSearch, Qdrant, Weaviate,
+Pinecone, pgvector, Chroma and
+more (verify current list)
+• Writing pipelines (convert > clean >
+split > embed > write) are separate
+from query pipelines
+
+Retrievers (Haystack, tested)
+• Retrievers fetch documents from a store:
+BM25 (keyword), embedding (semantic),
+hybrid via joiners and rankers
+• Tested BM25 on the six policies for the
+refund question: [['shipping.txt', 2.27],
+['refund.txt', 2.13]] (file, score)
+• Observe: BM25 ranked the shipping policy
+above the refund policy (shared word
+'days'): lexical retrieval can mis-rank; the
+answer was still right because both were
+passed to the prompt
+• Fix: hybrid retrieval plus a ranker, or
+embedding retrieval
+
+1 · RAG Frameworks
+
+InMemoryBM25Retriever(document_store=store, top_k=2)
+InMemoryEmbeddingRetriever(document_store=store,
+top_k=2)
+# + DocumentJoiner / TransformersSimilarityRanker
+for hybrid
+
+Building a RAG application with Haystack
+
+1. Create a document store and write
+documents (indexing pipeline)
+2. Build the query pipeline: retriever >
+prompt builder > generator
+3. Connect sockets; run with inputs
+per component
+4. Inspect intermediate outputs; add
+rankers, routers, fallbacks
+5. Serialise the pipeline; deploy as a
+service
+
+1 · RAG Frameworks
+
+Example. Tested end to end: question
+'How many days do I have to get a
+refund?' > answer 'Refunds are allowed
+within 30 days of purchase with a valid
+receipt.'.
+Replace the extractive component with a
+Haystack chat generator for your model
+provider.
+
+Comparing the three RAG frameworks
+
+1 · RAG Frameworks
+
+LangChain
+
+LlamaIndex
+
+Haystack
+
+Focus
+
+general LLM app building blocks,
+huge integration set
+
+data ingestion, indexing,
+query over your data
+
+explicit pipelines for search and
+RAG in production
+
+Core unit
+
+Runnable (LCEL)
+
+Node, Index, Query Engine
+
+Component, Pipeline
+
+Composition
+
+pipe operator
+
+index > retriever > engine
+
+graph with typed connections
+
+Retrieval
+variety
+
+many retrievers
+
+rich: auto-merging, routers,
+fusion
+
+BM25, embeddings, joiners,
+rankers
+
+Agents
+
+create_agent / LangGraph
+
+agent workflows
+
+agent components
+
+Pick when
+
+you want breadth and one
+ecosystem with LangGraph
+
+data-heavy RAG, advanced
+retrieval
+
+you want inspectable,
+serialisable pipelines
+
+All three can build the same RAG app: choose by team familiarity, retrieval needs and
+ecosystem; the quality comes from chunking, retrieval and evaluation, not the framework.
+
+IN THIS SECTION
+LangGraph
+Graph-Based Agent Architecture
+
+AI Agent Frameworks
+
+State, Nodes and Edges
+Conditional Routing
+Cycles and Loops
+State Management
+Checkpointing and Persistence
+Human-in-the-Loop
+Memory and Stateful Workflows
+Multi-Agent Orchestration
+Error Handling and Recovery
+Building Agentic Workflows
+CrewAI
+Agents, Roles and Goals
+Tasks and Crews
+Tools
+Agent Collaboration
+Flows
+
+Orchestrate stateful, tool-using and multi-agent workflows.
+
+Multi-Agent Workflows
+OpenAI Agents SDK
+Google ADK
+Microsoft Agent Framework
+
+Agent frameworks at a glance
+
+2 · AI Agent Frameworks
+
+Framework
+
+Core idea
+
+Control style
+
+Tested
+version
+
+LangGraph
+
+stateful graphs: state, nodes, edges,
+checkpoints
+
+explicit, low-level
+
+1.2.20
+
+CrewAI
+
+role-playing agents in crews with tasks; Flows
+for control
+
+high-level, role
+based
+
+1.15.39
+
+OpenAI Agents SDK
+
+agents, tools, handoffs, guardrails, tracing
+
+lightweight
+primitives
+
+0.23.1
+
+Google ADK
+
+agents with workflow agents (sequential,
+parallel, loop)
+
+code-first, modular 2.14.0
+
+Microsoft Agent
+Framework
+
+agents + graph workflows, middleware,
+sessions
+
+agents and
+workflows
+
+1.25.0
+
+All five were installed and exercised offline (objects, tools, workflows). Running agents against a real
+model needs provider keys and is not shown.
+
+LangGraph: graph-based agent architecture (tested)
+
+2 · AI Agent Frameworks
+
+retrieve
+route = rag
+
+START
+
+state:
+
+classify
+
+END
+
+route = chat
+
+question
+route
+notes (append)
+answer
+
+smalltalk
+
+dashed = conditional edge chosen from the state at run time
+Nodes do work; edges decide what runs next
+
+• LangGraph: low-level library to build agents and workflows
+as graphs over a shared state
+• Model the agent as: state (data), nodes (functions), edges
+(control flow)
+• Compile the graph to get a runnable with invoke , stream ,
+checkpointing and interrupts
+
+• Tested Mermaid export: __start__ --> classify; ;
+classify -.
+chat
+
+rag
+
+.-> retrieve; ; classify -.
+
+.-> smalltalk; ...
+
+• Control flow is explicit code, not hidden in a prompt
+
+State, nodes and edges (tested)
+class State(TypedDict):
+question: str
+route: str
+notes: Annotated[list, operator.add]
+reducer: append
+answer: str
+
+2 · AI Agent Frameworks
+
+def classify(s): return {"route": "rag" if
+"refund" in s["question"].lower() else "chat",
+"notes": ["classified"]}
+g = StateGraph(State)
+g.add_node("classify", classify);
+g.add_node("retrieve", retrieve);
+g.add_node("smalltalk", smalltalk)
+g.add_edge(START, "classify")
+g.add_conditional_edges("classify", lambda s:
+s["route"], {"rag": "retrieve", "chat":
+"smalltalk"})
+g.add_edge("retrieve", END);
+g.add_edge("smalltalk", END)
+app = g.compile()
+
+• State: a TypedDict (or Pydantic model);
+nodes return partial updates
+• Reducers (the Annotated function) merge
+updates: overwrite by default, append
+with operator.add
+• Nodes: plain functions (or runnables);
+edges: fixed or conditional
+• Tested: 'What is the refund window?' >
+route rag, notes ['classified', 'retrieved
+policy']
+
+Conditional routing (tested)
+• A conditional edge calls a routing function
+on the state and returns the next node
+name (or a mapping key)
+• Use it to branch: policy question vs small
+talk, tool call vs final answer, retry vs give
+up
+• Tested: refund question > rag; greeting 'hi
+there' > chat
+• Streaming updates (tested) show the path:
+['classify', 'retrieve']
+• Return Command(goto=..., update=...)
+from a node to route and update state in
+one step
+
+2 · AI Agent Frameworks
+
+g.add_conditional_edges("classify",
+lambda s: s["route"],
+routing function reads state
+{"rag": "retrieve", "chat": "smalltalk"})
+possible destinations
+
+Cycles and loops (tested)
+def improve(s): return {"score":
+s["score"] + 2, "tries": s["tries"] + 1}
+def again(s):
+return "improve" if
+s["score"] < 7 and s["tries"] < 5 else END
+g.add_conditional_edges("improve", again,
+["improve", END])
+
+Example. Loop (tested): start score 0, +2
+per pass, stop at score ≥ 7: final state
+{'score': 8, 'tries': 4}.
+
+2 · AI Agent Frameworks
+
+• Unlike a chain (a DAG), a graph can
+loop: the basis of agents (think, act,
+observe, repeat)
+• Every loop needs a stop condition in
+state (score, tries, done flag)
+• Safety net: recursion_limit .
+Tested: an unguarded self-loop
+raised GraphRecursionError after
+recursion_limit=6
+
+State management (tested)
+
+2 · AI Agent Frameworks
+
+Concept
+
+How it works in LangGraph
+
+Tested
+
+state schema
+
+TypedDict / Pydantic / dataclass; MessagesState for
+chat
+
+TypedDict with 4
+fields
+
+update semantics node returns a partial dict; the engine merges it
+
+yes
+
+reducers
+
+per-key merge function: overwrite (default),
+operator.add , add_messages
+
+last = b, all = ['a',
+'b']
+
+input/output
+schemas
+
+separate public and private state keys
+
+supported (verify
+details)
+
+parallel branches reducers resolve concurrent writes
+
+see Send fan-out
+
+Keep state small and explicit: it is what gets checkpointed, streamed and shown
+in traces.
+
+Checkpointing and persistence (tested)
+
+thread alice
+
+checkpoint 1
+
+checkpoint 2
+
+2 · AI Agent Frameworks
+
+checkpoint 3
+
+checkpoint 4
+
+checkpoint 5
+state saved
+
+alice state: {'msgs': ['hi', 'reply 1', 'again', 'reply 2'], 'n': 2}
+
+thread bob
+
+checkpoint 1
+
+checkpoint 2
+
+checkpoint 3
+state saved
+
+bob state: {'msgs': ['hello', 'reply 1'], 'n': 1} (isolated)
+history entries for alice: 6
+State saved per step, per thread
+app = g.compile(checkpointer=InMemorySaver())
+cfg = {"configurable": {"thread_id": "alice"}}
+app.invoke({"msgs": ["hi"], "n": 0}, cfg)
+app.get_state(cfg).values; list(app.get_state_history(cfg))
+
+• A checkpointer saves state at every step under a thread_id
+• Enables: conversation memory, resume after failure, humanin-the-loop pauses, time travel (replay from an earlier
+checkpoint)
+• InMemorySaver for development; database-backed savers
+(SQLite, Postgres, ...) for production (verify packages)
+• Tested: after finishing, next = []; metadata keys ['parents',
+'source', 'step']
+
+Human-in-the-loop (tested)
+
+2 · AI Agent Frameworks
+
+propose
+
+approve
+
+PAUSED
+
+Command(resume)
+
+execute
+
+amount 500
+
+interrupt(...)
+
+state checkpointed
+
+human answers
+
+issue / cancel
+
+tested: paused with {'question': 'Approve refund of 500?'} next=['approve']
+resume 'yes' > 'refund issued' resume 'no' > 'refund cancelled'
+
+Pause with interrupt, resume with Command
+def approve(s):
+answer = interrupt({"question": f"Approve refund of {s['amount']}?"})
+return {"decision": answer}
+first = app.invoke({"amount": 500}, cfg)
+app.invoke(Command(resume="yes"), cfg)
+
+# pauses the run
+
+# returns with first["__interrupt__"]
+# continues from the checkpoint
+
+Memory and stateful workflows (tested)
+Memory
+type
+
+Scope
+
+2 · AI Agent Frameworks
+
+In LangGraph
+
+Tested
+
+short-term one conversation
+(thread)
+
+state + checkpointer per
+
+alice and bob kept separate
+states: ['hi', 'reply 1'] vs ['hello',
+'reply 1']
+
+long-term
+
+across threads
+and sessions
+
+a store (key-value / vector) not run here
+for facts and preferences
+
+workflow
+state
+
+one run
+
+state keys that steps read
+and write
+
+thread_id
+
+notes appended across nodes
+
+Time travel (tested): resuming from an earlier checkpoint replayed the run forward and
+reached {'msgs': ['hi', 'reply 1', 'again', 'reply 2'], 'n': 2}.
+
+Multi-agent orchestration (tested)
+
+2 · AI Agent Frameworks
+
+supervisor
+decides next worker
+
+researcher
+
+writer
+
+tested log: supervisor -> researcher | researcher: found facts | supervisor -> writer | writer: drafted answer | supervisor -> END
+
+A supervisor routes work with Command
+
+• Supervisor pattern: one node decides which worker
+runs next ( Command(goto=...) )
+• Fan-out with Send : run the same worker in parallel
+for several inputs; reducers collect results: tested
+['refund: done', 'shipping: done', 'warranty: done']
+
+• Subgraphs: a compiled graph used as a node (tested:
+inner doubles, outer adds one: 5 > 11)
+• Agents can be LLM-driven nodes; the routing
+structure stays deterministic and testable
+
+Error handling and recovery (tested)
+g.add_node("flaky", flaky,
+retry_policy=RetryPolicy(max_attempts=4,
+initial_interval=0.01,
+backoff_factor=1.5, retry_on=ConnectionError))
+def
+risky(s):
+handle expected errors in the node
+try: ...
+except ValueError as e: return {"error":
+str(e)}
+g.add_conditional_edges("risky", lambda s:
+"recover" if s.get("error") else END,
+["recover", END])
+
+2 · AI Agent Frameworks
+
+• Retry policy per node: attempts,
+backoff, which exceptions. Tested: a
+node failing twice then succeeding ran
+3 times and returned ok after retries
+• Recovery routes: put the error in state
+and route to a recovery node. Tested:
+recovered from: bad input
+• Checkpoints let a crashed run resume;
+interrupts hand uncertain cases to a
+person
+• Add time and step limits; never retry
+non-idempotent actions blindly
+
+Building agentic workflows with LangGraph (tested)
+
+1. Define state and its reducers
+2. Write nodes (LLM calls, tools, plain
+code)
+3. Add edges, routing and loop guards
+4. Compile with a checkpointer
+5. Add interrupts for approvals
+6. Stream updates; test each node and
+the routes without an LLM
+7. Trace and evaluate (sections 4-5)
+
+2 · AI Agent Frameworks
+
+Example. LangChain's create_agent
+builds the standard tool-calling loop for
+you. Tested with a tool-calling stand-in
+model: type CompiledStateGraph;
+message trace ['HumanMessage',
+'AIMessage', 'ToolMessage',
+'AIMessage'].
+The tested trace: human question, model
+tool call, tool result, final answer: the
+same loop you would build by hand.
+
+CrewAI: agents, roles and goals (tested)
+researcher = Agent(role="Policy Researcher",
+goal="Find the exact policy text",
+backstory="You know the
+company handbook.", tools=[get_policy],
+llm="gpt-4o-mini",
+allow_delegation=False)
+writer = Agent(role="Support Writer",
+goal="Write a clear customer reply",
+backstory="You write short,
+friendly answers.", llm="gpt-4o-mini")
+
+2 · AI Agent Frameworks
+
+• CrewAI models a team of role-playing
+agents: each has a role, goal and
+backstory (prompt material), plus tools
+and an LLM
+• Tested: created agents ['Policy
+Researcher', 'Support Writer'];
+researcher tools ['get_policy'] (version
+1.15.39)
+• Roles and goals steer behaviour: keep
+them specific
+• Running agents needs a configured LLM
+(not executed here)
+
+CrewAI: tasks and crews (tested)
+t1 = Task(description="Find the refund
+policy.", expected_output="The policy
+sentence", agent=researcher)
+t2 =
+Task(description="Write a two-sentence
+reply using the policy.",
+expected_output="A short reply",
+agent=writer, context=[t1])
+crew = Crew(agents=[researcher, writer],
+tasks=[t1, t2], process=Process.sequential)
+# result = crew.kickoff()
+# needs an
+LLM
+
+2 · AI Agent Frameworks
+
+• Task: description, expected output,
+assigned agent, optional context
+from earlier tasks
+• Crew: agents + tasks + process
+(sequential or hierarchical)
+• Tested structure: tasks ['Find the
+refund policy.', 'Write a twosentence reply u']; process
+sequential; task 2 context ['Find the
+refund policy']; hierarchical process
+hierarchical
+
+CrewAI: tools (tested)
+from crewai.tools import tool
+@tool("get_policy")
+def get_policy(topic: str) -> str:
+"""Return the policy text for a topic
+such as refund or shipping."""
+return POLICIES.get(topic, "unknown")
+
+2 · AI Agent Frameworks
+
+• A tool is a function the agent may
+call; the docstring and type hints
+become its description and schema
+• Tested: name get_policy; schema
+fields ['topic']; direct call returned
+'Refunds within 30 days with a
+receipt.'
+• Assign tools per agent (least
+privilege); built-in tool package and
+MCP adapters exist (verify)
+• Validate arguments and handle errors
+inside tools
+
+CrewAI: agent collaboration
+
+2 · AI Agent Frameworks
+
+Mechanism
+
+How it works
+
+Task context
+
+output of one task becomes input to another (tested: task 2 context = task
+
+Delegation
+
+with allow_delegation=True an agent may ask another agent to help
+
+Hierarchical
+process
+
+a manager agent ( manager_llm ) plans, delegates and reviews (tested:
+process = hierarchical)
+
+Shared memory
+
+optional crew memory for context across tasks (verify options)
+
+More agents mean more LLM calls, cost and failure modes: start with one or two
+focused agents.
+
+CrewAI: Flows and multi-agent workflows (tested)
+class SupportFlow(Flow[State]):
+@start()
+def classify(self): self.state.topic =
+"refund"; return "refund"
+@router(classify)
+def route(self, topic): return "policy" if
+topic == "refund" else "chat"
+@listen("policy")
+def answer_policy(self): self.state.answer
+= get_policy.run(topic=self.state.topic)
+
+2 · AI Agent Frameworks
+
+• Flows: event-driven control around
+crews: @start , @listen , @router with
+typed state
+• Tested flow (no LLM): steps ['classify',
+'route', 'policy']; answer 'Refunds
+within 30 days with a receipt.'
+• Multi-agent workflows = Flows for
+deterministic control + Crews for openended steps
+• Use a crew inside a flow step when a
+task needs several collaborating agents
+
+OpenAI Agents SDK (tested objects)
+from agents import Agent, function_tool,
+handoff, Runner
+@function_tool
+def get_policy(topic: str) -> str:
+"""Return the policy text for a topic."""
+billing = Agent(name="Billing agent",
+instructions="Handle billing questions.")
+triage = Agent(name="Triage agent",
+instructions="Route the user.",
+tools=[get_policy], handoffs=[billing])
+# result = Runner.run_sync(triage, "I was charged
+twice")
+# needs an API key
+
+2 · AI Agent Frameworks
+
+• Small set of primitives: Agent
+(instructions, tools, handoffs, guardrails,
+output type), Runner (the agent loop),
+handoffs, guardrails, built-in tracing,
+sessions
+• Tested: tool get_policy with schema
+properties ['topic'] (strict JSON schema);
+handoff exposed to the model as tool
+transfer_to_billing_agent
+• Guardrail classes present: input and
+output guardrails with tripwires
+• Works with models beyond OpenAI via
+adapters (verify); version tested: 0.23.1
+
+Google ADK (tested)
+from google.adk.agents import Agent, SequentialAgent,
+ParallelAgent, LoopAgent
+researcher = Agent(name="researcher",
+model="gemini-2.0-flash",
+instruction="Find the policy using
+get_policy.", tools=[get_policy], output_key="policy")
+writer = Agent(name="writer", model="gemini-2.0flash", instruction="Write a reply using {policy}.")
+pipeline = SequentialAgent(name="support_pipeline",
+sub_agents=[researcher, writer])
+
+2 · AI Agent Frameworks
+
+• Agent Development Kit: code-first
+framework for agents and multi-agent
+systems
+• LLM agents (instructions, tools, output_key
+to share results via session state) and
+workflow agents: Sequential, Parallel, Loop
+• Tested structure: ['researcher', 'writer'];
+kinds ['SequentialAgent', 'ParallelAgent',
+'LoopAgent']
+• Tested offline run of a sequential workflow of
+custom agents: events ['plan', 'build', 'test'];
+session state {'trail': 'plan>build>test>'}
+• Runner + session service manage state;
+deploys to Google Cloud or elsewhere
+(verify)
+
+Microsoft Agent Framework (tested)
+from agent_framework import tool,
+WorkflowBuilder, executor, WorkflowContext
+@tool
+def get_policy(topic: str) -> str:
+"""Return the policy text for a topic."""
+@executor(id="lookup")
+async def lookup(text: str, ctx:
+WorkflowContext[Never, str]) -> None:
+await ctx.yield_output("Refunds within 30
+days" if "refund" in text else "unknown")
+wf = (WorkflowBuilder(start_executor=normalize)
+.add_edge(normalize, lookup)
+.build())
+
+2 · AI Agent Frameworks
+
+• Microsoft's framework for agents and
+graph-based workflows (successor line to
+Semantic Kernel and AutoGen ideas;
+verify positioning)
+• Agents with tools, sessions, middleware,
+context providers and memory/
+compaction; workflows of executors
+connected by edges
+• Tested (version 1.25.0): tool schema
+properties ['topic']; a two-executor
+workflow returned ['Refunds within 30
+days'] offline
+• Agents need a configured chat client to
+run (not executed)
+
+Choosing an agent framework
+
+2 · AI Agent Frameworks
+
+Need
+
+Good fit
+
+Why
+
+explicit control, persistence, approvals,
+complex branching
+
+LangGraph
+
+state graph, checkpoints,
+interrupts
+
+quickly assemble a team of role-based
+agents
+
+CrewAI
+
+roles, tasks, crews; Flows for
+control
+
+lightweight agents with handoffs and
+guardrails
+
+OpenAI Agents SDK
+
+few primitives, tracing built in
+
+Google Cloud / Gemini, workflow agents
+
+Google ADK
+
+sequential, parallel, loop agents
+
+Microsoft / Azure ecosystem, .NET and
+Python
+
+Microsoft Agent
+Framework
+
+agents + workflows, enterprise
+integrations
+
+Frameworks differ most in how much control flow they make explicit. Whatever you
+choose: keep tools small, add limits and checkpoints, trace everything and evaluate with
+real test cases.
+
+IN THIS SECTION
+
+LangChain vs LangGraph: Architecture and Differences
+
+LangChain vs LangGraph
+
+When to Use LangChain
+When to Use LangGraph
+Why Use LangGraph for Stateful and Complex Agent Workflows?
+LangChain and LangGraph: How They Work Together
+LangChain Agents vs LangGraph Agents
+Choosing the Right Framework for a Project
+
+Understand the difference and choose between them.
+
+LangChain vs LangGraph: architecture and differences (tested)
+
+3 · LangChain vs LangGraph
+
+LangChain: create_agent, models, tools, retrievers, prompts, parsers, integrations
+
+LangGraph: StateGraph, state + reducers, conditional edges, checkpointing, interrupts, streaming
+
+Your nodes: plain Python functions, LangChain runnables, other SDK calls
+tested: create_agent(...) returned a CompiledStateGraph: an agent is a LangGraph graph
+A high-level toolkit on top of a low-level runtime
+
+LangChain
+
+LangGraph
+
+Level
+
+high-level building blocks and integrations
+
+low-level orchestration runtime
+
+Unit
+
+Runnable, chain, agent helper
+
+StateGraph: state, nodes, edges
+
+Control flow
+
+mostly linear (LCEL) or the standard agent loop
+
+explicit: branches, loops, parallelism
+
+State
+
+passed through the chain
+
+first-class, with reducers and checkpoints
+
+Persistence / pause
+
+limited by itself
+
+checkpointers, interrupts, time travel
+
+When to use LangChain
+
+• You need components fast: models,
+prompts, retrievers, parsers, tools,
+vector stores, loaders
+• The workflow is linear: retrieve >
+prompt > model > parse (LCEL)
+• A standard tool-calling agent is
+enough: create_agent(model,
+
+3 · LangChain vs LangGraph
+
+chain = {"context": retriever | format_docs,
+"question": RunnablePassthrough()} | prompt |
+llm | StrOutputParser()
+agent = create_agent(model,
+tools=[get_policy])
+
+Example. Tested: a complete RAG chain
+(RunnableSequence) answered 'Refunds
+are allowed within 30 days of purchase
+with a valid receipt.' with no graph code.
+
+tools)
+
+• Prototyping, simple RAG, extraction,
+classification, summarisation
+• You want the largest set of
+integrations
+
+When to use LangGraph
+• You need control flow: branching,
+loops, retries, parallel work
+• State must persist across steps, turns or
+restarts (checkpointing)
+• A person must approve or edit mid-run
+(interrupts)
+• Multiple agents or sub-workflows need
+coordination (supervisor, subgraphs,
+fan-out)
+• You need reliability and debuggability:
+explicit routes you can test without an
+LLM
+
+3 · LangChain vs LangGraph
+
+Requirement
+
+LangGraph feature (tested)
+
+loop until good
+enough
+
+cycle with guard: score 8
+after 4 tries
+
+pause for approval
+
+interrupt +
+Command(resume)
+
+survive restarts /
+chat memory
+
+checkpointer + thread_id
+
+parallel workers
+
+Send fan-out: 3 results
+
+transient failures
+
+RetryPolicy: ran 3 times
+
+Why use LangGraph for stateful and complex agent workflows?
+Problem with a pure prompt-driven
+agent loop
+
+control flow hidden inside the model's
+choices
+
+3 · LangChain vs LangGraph
+
+What LangGraph gives you
+
+explicit graph: you decide allowed transitions
+
+state lost or tangled in message history typed state with reducers, shown at every step
+a crash loses the run
+
+checkpoints: resume from the last step
+
+no safe place for human approval
+
+interrupt and resume with the human's answer
+
+hard to test
+
+test nodes and routes deterministically (tested without
+any LLM)
+
+runaway loops
+
+recursion limit and explicit stop conditions (tested
+error)
+
+multi-agent chaos
+
+supervisors, subgraphs, scoped state
+
+LangGraph trades a little more code for predictability, persistence and testability.
+
+LangChain and LangGraph: how they work together (tested)
+
+• They are designed to combine:
+LangChain supplies components;
+LangGraph orchestrates them
+• Tested: create_agent(...) from
+LangChain returned a
+CompiledStateGraph: LangChain's
+agent is a LangGraph graph
+• Inside a LangGraph node you can call
+any LangChain runnable: a retriever, a
+chain, a model, a parser
+• Tracing and streaming work across
+both
+
+3 · LangChain vs LangGraph
+
+def
+retrieve(state):
+# LangGraph node
+docs =
+retriever.invoke(state["question"])
+LangChain retriever
+return {"context": docs}
+
+def generate(state):
+return {"answer": (prompt | llm |
+StrOutputParser()).invoke(state)}
+LangChain chain
+g = StateGraph(State);
+g.add_node("retrieve", retrieve);
+g.add_node("generate", generate)
+
+LangChain agents vs LangGraph agents
+
+3 · LangChain vs LangGraph
+
+LangChain create_agent
+
+Custom LangGraph agent
+
+Setup
+
+one call: model + tools (+ middleware)
+
+you define state, nodes, edges
+
+Loop
+
+built in: model > tools > model ...
+
+yours: any structure
+
+Customisation
+
+middleware and options
+
+full control of every step
+
+Persistence /
+HITL
+
+available through the underlying graph
+(checkpointer, interrupts)
+
+native
+
+Best for
+
+standard tool-using assistants
+
+multi-step workflows, approvals,
+multi-agent, strict policies
+
+Tested
+
+CompiledStateGraph: human > tool call >
+tool result > answer
+
+routing, loops, interrupts, retries,
+supervisor
+
+Start with the prebuilt agent; drop to a custom graph when you hit a requirement it cannot
+express. APIs moved between LangChain 0.x and 1.x: check version notes.
+
+Choosing the right framework for a project
+
+3 · LangChain vs LangGraph
+
+Fixed steps, no loops
+prompt > model > parser
+
+Simple tool-using agent
+standard loop
+
+Custom control flow
+state, loops, approvals, memory
+
+plain code or an LCEL chain
+
+LangChain create_agent
+
+LangGraph
+
+more control and responsibility >
+start with the simplest option that satisfies the requirement; move down only when you need to
+both can be combined: LangChain components inside LangGraph nodes
+
+Pick the simplest tool that meets the requirement
+
+Project
+
+Suggested choice
+
+FAQ bot over documents
+
+LangChain, LlamaIndex or Haystack RAG pipeline
+
+support agent that calls tools
+
+LangChain create_agent
+
+refund workflow with human approval and memory
+
+LangGraph
+
+team of specialist agents
+
+LangGraph supervisor or CrewAI
+
+search-heavy enterprise pipeline
+
+Haystack (explicit pipelines) or LlamaIndex
+
+IN THIS SECTION
+DeepEval
+Test Cases and Evaluation Metrics
+
+LLM & RAG Evaluation
+
+LLM-as-a-Judge
+Custom Metrics
+RAG Evaluation
+Agent Evaluation
+Automated Testing and CI Integration
+Ragas
+RAG Evaluation
+Faithfulness
+Answer Relevancy
+Context Precision and Recall
+Agent and Tool-Use Evaluation
+
+Measure quality with DeepEval and Ragas.
+
+DeepEval: test cases and evaluation metrics (tested)
+from deepeval.test_case import LLMTestCase
+tc = LLMTestCase(input="How many days do I have to get a
+refund?",
+actual_output="Refunds are allowed within
+30 days with a receipt.",
+expected_output="30 days with a receipt",
+retrieval_context=["Refunds are allowed
+within 30 days ..."])
+
+4 · LLM & RAG Evaluation
+
+• DeepEval: open-source framework for unittesting LLM applications, pytest-style (version
+4.3.3)
+• Test case fields (tested): ['actual_output',
+'context', 'expected_output', 'expected_tools',
+'input', 'retrieval_context', 'tools_called']
+• Metrics score a test case from 0 to 1 with a
+threshold (pass/fail) and a reason
+• Built-in metric classes (tested import):
+['FaithfulnessMetric', 'AnswerRelevancyMetric',
+'ContextualPrecisionMetric',
+'ContextualRecallMetric',
+'ContextualRelevancyMetric']
+• Most built-in metrics use an LLM judge: configure
+the model and mind cost
+
+DeepEval: LLM-as-a-judge (tested with a stand-in judge)
+from deepeval.metrics import GEval
+metric = GEval(
+name="Correctness",
+criteria="Same refund window as expected.",
+evaluation_params=[ACTUAL_OUTPUT,
+EXPECTED_OUTPUT],
+model=judge, threshold=0.5)
+metric.measure(test_case)
+
+4 · LLM & RAG Evaluation
+
+• G-Eval: you write the criteria in words; the
+judge LLM generates evaluation steps, then
+scores the output
+• Tested with a stand-in judge (canned JSON,
+no real LLM): good answer score 0.9
+(success True); bad answer 0.2; judge calls 2
+• Real judges can be biased (length, position,
+self-preference) and inconsistent: validate
+against human labels, use a strong model,
+temperature 0, clear criteria
+• Cost: every metric run is one or more LLM
+calls
+
+DeepEval: custom metrics (tested)
+class KeywordCoverage(BaseMetric):
+def __init__(self, keywords,
+threshold=0.99): self.keywords,
+self.threshold, self.async_mode = keywords,
+threshold, False
+def measure(self, tc):
+hit = [k for k in self.keywords if
+k.lower() in tc.actual_output.lower()]
+self.score = len(hit) /
+len(self.keywords); self.success = self.score
+>= self.threshold
+self.reason = f"found {hit} of
+{self.keywords}"; return self.score
+async def a_measure(self, tc): return
+self.measure(tc)
+def is_successful(self): return
+self.success
+
+4 · LLM & RAG Evaluation
+
+• Subclass BaseMetric : implement
+measure , a_measure , is_successful ;
+set score , success , reason
+• Tested: good answer score 1.0 (found
+['30 days', 'receipt'] of ['30 days',
+'receipt']); bad answer score 0.0 (found
+[] of ['30 days', 'receipt'])
+• Deterministic metrics (regex, schema,
+keywords, numeric checks) are cheap,
+repeatable and trustworthy: use them
+first; add LLM judges for what code
+cannot check
+
+DeepEval: RAG evaluation
+
+4 · LLM & RAG Evaluation
+
+Question
+
+Retrieved context
+
+Answer
+
+retrieval: context precision . context recall . context relevancy
+generation: faithfulness (answer vs context) . answer relevancy (answer vs question)
+end to end: answer correctness vs a reference answer
+agents add: tool correctness . task completion
+Retrieval metrics and generation metrics
+
+DeepEval metric
+
+Checks
+
+Needs
+
+ContextualPrecisionMetric
+
+relevant chunks ranked above irrelevant ones
+
+input, retrieval_context, expected_output
+
+ContextualRecallMetric
+
+context covers the expected answer
+
+expected_output, retrieval_context
+
+ContextualRelevancyMetric
+
+retrieved context is relevant to the question
+
+input, retrieval_context
+
+FaithfulnessMetric
+
+answer is supported by the retrieved context
+
+actual_output, retrieval_context
+
+AnswerRelevancyMetric
+
+answer addresses the question
+
+input, actual_output
+
+Metric names are from the installed package (class presence tested); parameters: check the docs.
+
+DeepEval: agent evaluation
+
+• Agents add tool use and multi-step
+goals to evaluate
+• LLMTestCase carries tools_called
+and expected_tools (tested field
+presence)
+• ToolCorrectnessMetric: did the agent
+call the right tools (and arguments)?
+• TaskCompletionMetric: did the agent
+achieve the user's goal (LLM judged)?
+• Also evaluate trajectories:
+unnecessary steps, loops, cost
+
+4 · LLM & RAG Evaluation
+
+Check
+
+Deterministic?
+
+expected tool called
+
+yes: compare lists
+
+argument values correct yes (exact or
+schema)
+task completed
+
+usually needs a
+judge
+
+step count within
+budget
+
+yes
+
+no forbidden tool used
+
+yes
+
+Test agents on recorded scenarios with
+expected tool calls: it is the agent
+version of a unit test.
+
+DeepEval: automated testing and CI integration (tested)
+
+4 · LLM & RAG Evaluation
+
+Dataset
+
+Run app
+
+Metrics
+
+Thresholds
+
+CI result
+
+questions + references
+
+answers + contexts
+
+faithfulness, relevancy...
+
+score >= 0.7
+
+pass / fail
+
+tested with pytest and DeepEval assert_test: 1 failed, 1 passed, 1 warning in 0.15s (exit code 1)
+a failing metric makes pytest fail, so the pipeline blocks the change
+
+Metrics become pass/fail checks
+def test_good_answer():
+assert_test(LLMTestCase(input="q",
+actual_output="Refunds within 30 days with a
+receipt."),
+[Keyword(["30 days", "receipt"])])
+# pytest -q
+-> 1 failed, 1 passed
+(exit code
+1 fails the CI job)
+
+# .github/workflows/eval.yml (sketch)
+- run: pip install -e ".[dev]" deepeval
+- run: pytest tests/evals -q
+# fails the
+job if a metric is below its threshold
+
+Ragas: RAG evaluation (tested)
+from ragas import SingleTurnSample
+sample = SingleTurnSample(user_input="How many days do I
+have to get a refund?",
+response="Refunds are allowed
+within 30 days.",
+retrieved_contexts=[policy_refund, policy_shipping],
+reference="30 days with a
+receipt")
+
+4 · LLM & RAG Evaluation
+
+• Ragas (version 0.4.3): metrics for RAG and
+agents; data as SingleTurnSample /
+EvaluationDataset
+• Required fields (tested): Faithfulness ['response',
+'retrieved_contexts', 'user_input'];
+ResponseRelevancy ['response', 'user_input'];
+LLMContextPrecisionWithReference ['reference',
+'retrieved_contexts', 'user_input']
+• Many Ragas metrics are LLM-based (claim
+extraction, judging); non-LLM metrics also exist
+• Practical note: importing Ragas 0.4.3 initially
+failed against langchain-community 0.4.2 (a
+moved Vertex AI module) until a compatibility
+shim was added in the test: pin and test
+dependency versions
+
+Ragas: faithfulness (formula tested)
+
+• Is the answer grounded in the
+retrieved context? Low faithfulness
+= hallucination
+• Ragas: an LLM splits the answer into
+claims, then checks each against the
+context
+• The formula was implemented with
+a simple support test (reference
+implementation, not Ragas itself)
+
+4 · LLM & RAG Evaluation
+
+Claim in the answer
+
+Supported?
+
+Refunds are allowed within 30
+days
+
+True
+
+A receipt is required
+
+False
+
+Refunds are processed in 24
+hours
+
+False
+
+Example. Faithfulness = 0.33 (1 of 3
+claims supported): 'receipt' and '24
+hours' do not appear in the retrieved
+shipping and refund text used here.
+
+Ragas: answer relevancy (formula tested)
+
+• Does the answer address the
+question? Penalises incomplete or
+off-topic answers
+• Ragas: an LLM generates N
+questions the answer would
+answer; relevancy = mean
+embedding similarity with the real
+question
+
+4 · LLM & RAG Evaluation
+
+Example. Reference implementation
+with a hashing embedding: generated
+questions ['How long do I have to ask
+for a refund?', 'What is the refund
+window?', 'When does the warranty
+start?'] gave similarities [0.33, 0.41,
+0.0], mean 0.247 (an unrelated question
+about warranty scored 0).
+Real embeddings capture paraphrases
+(days vs window) far better than this
+lexical stand-in.
+
+Ragas: context precision and recall (tested)
+
+• Context precision: are relevant
+chunks ranked high? Relevance flags
+[0, 1, 0, 1]: precision@k = [0.0, 0.5,
+0.33, 0.5] > 0.5
+• Context recall: how much of the
+reference answer is covered by the
+retrieved context? Tested: 0.333 (1
+of 3 reference claims found)
+
+4 · LLM & RAG Evaluation
+
+Example. Ragas non-LLM metrics run
+for real (no judge):
+NonLLMContextRecall 1.0;
+NonLLMContextPrecisionWithReference
+1.0; StringPresence 1.0.
+Context precision and recall diagnose the
+retriever; faithfulness diagnoses the
+generator.
+
+Ragas: agent and tool-use evaluation
+
+4 · LLM & RAG Evaluation
+
+Ragas metrics (names to verify in
+the docs)
+
+Idea
+
+tool calls
+
+ToolCallAccuracy (imported in the
+tested version)
+
+compare actual tool calls with reference
+calls (name and arguments)
+
+goal
+achieved
+
+AgentGoalAccuracy
+
+judge whether the conversation reached
+the stated goal
+
+staying on
+topic
+
+TopicAdherence
+
+agent keeps to allowed topics
+
+data
+
+multi-turn samples (messages with evaluate whole interactions, not single
+tool calls)
+answers
+
+Aspect
+
+Evaluate agents on trajectories (calls and outcomes), not only on the final text.
+
+DeepEval vs Ragas, and trusting the numbers
+
+4 · LLM & RAG Evaluation
+
+DeepEval
+
+Ragas
+
+Style
+
+pytest-like unit tests, thresholds, CI first
+
+metric library and dataset evaluation for RAG/
+agents
+
+Custom
+metrics
+
+subclass BaseMetric; G-Eval with your
+criteria
+
+custom metrics supported (verify API)
+
+Strength
+
+regression tests in CI; broad metric set
+
+RAG-specific metrics with clear formulas
+
+Tested here
+
+custom metric, G-Eval with stand-in judge, SingleTurnSample, non-LLM metrics, metric
+pytest CI
+requirements
+
+• LLM-judged metrics are noisy: fix the
+judge model, run several times, compare
+to human labels
+• Keep a golden dataset (questions,
+references) and version it
+
+• Track metric changes, not absolute values
+• Pair offline evaluation with production
+monitoring (section 5)
+
+IN THIS SECTION
+LangSmith
+Tracing
+
+LLM Observability, Tracing &
+Debugging
+
+Debugging
+Datasets and Experiments
+Evaluation
+Monitoring
+Langfuse
+LLM Observability
+Tracing
+Cost and Latency Monitoring
+Prompt Management
+Evaluation
+Arize Phoenix
+Tracing
+Observability
+Evaluation
+Debugging
+
+See, debug and monitor LLM applications in production.
+
+Observability for LLM applications
+
+5 · LLM Observability, Tracing & Debugging
+
+Application
+
+Instrumentation
+
+Platform
+
+Insights
+
+chains, agents, tools
+
+SDK / OpenTelemetry
+
+LangSmith · Langfuse · Phoenix
+
+traces, evals, cost, alerts
+
+traces for debugging . datasets + experiments for regression tests . evals for quality . dashboards for cost and latency
+instrument early: you cannot debug an agent you cannot see
+
+Instrument once, inspect everywhere
+
+• LLM apps are non-deterministic, multi-step and costly:
+you need to see every step
+• Trace = tree of spans (chain, retriever, LLM, tool) with
+inputs, outputs, timing, tokens, cost
+• Platforms add datasets, experiments, evaluations,
+prompt management, dashboards, alerts
+
+Tool
+
+Notes
+
+LangSmith
+
+LangChain's platform; works with any code via SDK
+
+Langfuse
+
+open source, self-hostable; OpenTelemetry based
+SDK
+
+Arize
+Phoenix
+
+open source, OpenTelemetry / OpenInference based
+
+LangSmith: tracing (tested run tree)
+from langsmith.run_trees import RunTree
+root = RunTree(name="rag_pipeline",
+run_type="chain", inputs={"question": q},
+project_name="demo", tags=["prod"])
+ret = root.create_child(name="retriever",
+run_type="retriever", inputs={"query": q});
+ret.end(outputs={...})
+llm = root.create_child(name="llm", run_type="llm",
+inputs={...}); llm.end(outputs={...});
+root.end(outputs={...})
+# or simply: @traceable on functions;
+LANGSMITH_TRACING=true for LangChain/LangGraph
+
+5 · LLM Observability, Tracing & Debugging
+
+• A run is one step; runs nest into a trace
+• Tested (langsmith 0.14.17): root
+rag_pipeline with children [['retriever',
+'retriever'], ['llm', 'llm']]; all share one
+trace id True; parent links [True, True]
+• Run types: chain, llm, tool, retriever,
+prompt, parser
+• Enable with environment variables for
+LangChain/LangGraph; @traceable for
+your own functions; tags and metadata for
+filtering
+• Network calls were disabled in the test; the
+data model is shown
+
+LangSmith: debugging, datasets and experiments
+
+5 · LLM Observability, Tracing & Debugging
+
+Capability
+
+What it gives you
+
+Typical use
+
+Debugging
+
+open a trace: see each step's input,
+output, latency, tokens, errors
+
+why did the agent call the wrong
+tool? which chunk misled the model?
+
+Playground /
+replay
+
+re-run a step with edited prompt or model iterate on a failing example
+
+Datasets
+
+collections of examples (inputs, reference
+outputs), often from production traces
+
+regression set
+
+Experiments
+
+run the app on a dataset with evaluators;
+compare versions side by side
+
+prompt A vs B, model upgrade
+
+Capabilities described from the product's documented features (verify current UI and API).
+Tested here: the run-tree data model only.
+
+LangSmith: evaluation and monitoring
+Area
+
+Features (verify current)
+
+5 · LLM Observability, Tracing & Debugging
+
+Practice
+
+Evaluation code evaluators, LLM-as-judge evaluators,
+score faithfulness, correctness,
+pairwise comparison, online evaluators on live format; compare experiments
+traffic
+Monitoring dashboards for latency, error rate, token and
+cost; filters by tag/metadata; alerts; user
+feedback
+
+watch p95 latency, cost per
+request, failure spikes
+
+Close the loop: production traces > failing examples > dataset > experiment >
+fix > re-test.
+
+Langfuse: LLM observability and tracing (tested)
+from langfuse import observe
+@observe(name="retrieve", as_type="retriever")
+def retrieve(q): ...
+@observe(name="generate", as_type="generation")
+def generate(q, ctx): ...
+@observe(name="rag_request")
+def rag(q): return generate(q, retrieve(q))
+
+5 · LLM Observability, Tracing & Debugging
+
+• Langfuse (version 5.2.0): open-source LLM
+engineering platform; self-host or cloud
+• @observe decorator creates nested
+observations; the v3+ SDK is built on
+OpenTelemetry
+• Tested with an in-memory exporter: spans
+[['retrieve', 'rag_request', 'retriever'],
+['generate', 'rag_request', 'generation'],
+['rag_request', None, 'span']] (name,
+parent, type)
+• Observation types: span, generation (LLM
+call with model/tokens), retriever, tool,
+agent ... ; sessions and users group traces
+
+Langfuse: cost and latency monitoring, prompt management, evaluation
+
+5 · LLM Observability, Tracing & Debugging
+
+Feature
+
+What it does (verify current)
+
+Why
+
+Cost and latency
+monitoring
+
+records model, token usage and calculates cost find expensive or slow
+per generation; latency per span; dashboards by steps
+model, user, session
+
+Prompt
+management
+
+store, version and label prompts (production,
+change prompts
+staging); fetch at run time; link traces to prompt without redeploying;
+versions
+roll back
+
+Evaluation
+
+scores on traces (LLM-as-judge, user feedback,
+manual labelling, custom scores); datasets and
+experiments
+
+measure quality over
+time
+
+Tested here: nested observations and their types; the platform features are described
+from its documentation.
+
+Arize Phoenix: tracing (tested OpenInference spans)
+
+5 · LLM Observability, Tracing & Debugging
+
+rag_request (CHAIN)
+
+each span records:
+name, kind (chain, retriever, llm, tool)
+
+retriever (RETRIEVER)
+
+input and output
+start time, duration
+
+prompt (CHAIN)
+
+parent id, trace id
+
+llm (LLM)
+
+tokens and cost (for LLM spans)
+errors, tags, metadata
+
+parser (CHAIN)
+
+tested: 9 spans from the instrumented LangChain chain; kinds ['CHAIN', 'PROMPT', 'RETRIEVER']
+Spans from an instrumented LangChain RAG chain
+from openinference.instrumentation.langchain import LangChainInstrumentor
+LangChainInstrumentor().instrument(
+tracer_provider=tracer_provider)
+chain.invoke("How many days ...?")
+
+• Phoenix is an open-source observability and evaluation tool
+based on OpenTelemetry and the OpenInference
+conventions
+• Tested: 9 spans, kinds ['CHAIN', 'PROMPT', 'RETRIEVER']; first
+spans [('VectorStoreRetriever', 'RETRIEVER'),
+('RunnableLambda', 'CHAIN'), ('RunnableSequence',
+'CHAIN')]
+
+Arize Phoenix: observability, evaluation and debugging
+
+5 · LLM Observability, Tracing & Debugging
+
+Area
+
+Notes
+
+What it offers (verify current)
+
+Observability trace and span viewer, sessions, latency and token
+statistics; runs locally or self-hosted; autoinstrumentation for LangChain, LlamaIndex, OpenAI
+SDKs and more
+
+OpenTelemetrybased: vendor neutral
+
+Evaluation
+
+LLM-based and code evaluators on traces and datasets; attach scores to spans
+retrieval relevance and hallucination templates;
+experiments
+
+Debugging
+
+inspect failing traces, retrieved documents, prompts
+and tool calls; compare runs; replay in a playground
+
+find retrieval vs
+generation failures
+
+The Phoenix package (arize-phoenix 21.0.0) installed; its server and UI were not started
+here. The OpenInference span format it ingests was captured from a real chain (tested).
+
+Comparing LangSmith, Langfuse and Phoenix
+LangSmith
+
+Model
+
+Langfuse
+
+hosted platform (self-host
+open source; cloud or
+options for enterprise: verify) self-host
+
+Instrumentation SDK, @traceable , env vars
+for LangChain
+
+@observe , integrations,
+
+OpenTelemetry
+
+5 · LLM Observability, Tracing & Debugging
+
+Arize Phoenix
+
+open source; local, selfhost, or Arize cloud
+OpenTelemetry +
+OpenInference autoinstrumentors
+
+Strengths
+
+tight LangChain/LangGraph
+integration; datasets and
+experiments
+
+prompt management,
+local-first, OTel standard,
+cost tracking, self-hosting RAG evaluation helpers
+
+Tested here
+
+run tree data model
+
+decorator tracing with
+parent/child spans
+
+OpenInference spans from
+a LangChain chain
+
+Choose by hosting needs, framework fit and team workflow; instrument with
+OpenTelemetry-compatible tools if you want to avoid lock-in.
+
+A debugging workflow with traces
+
+5 · LLM Observability, Tracing & Debugging
+
+1. A user reports a bad answer: find its trace (by session, user, tag)
+2. Check the retriever span: were the right chunks retrieved? (no: fix chunking,
+embeddings, filters)
+3. Check the prompt span: did context and instructions reach the model
+correctly?
+4. Check the LLM span: did the model ignore the context (faithfulness)? latency
+or token spikes?
+5. Check tool spans: wrong tool, bad arguments, errors, loops
+6. Add the case to a dataset, fix, run an experiment, compare, deploy, monitor
+The tested chain showed this structure: retriever, prompt, model and parser spans nested
+under the chain span.
+
+IN THIS SECTION
+
+Toolchain checklist
+
+Quick revision
+
+Quick Reference
+
+One-page references for revision.
+
+Toolchain checklist
+
+6 · Quick Reference
+
+Stage
+
+Checklist
+
+RAG build
+
+loader > splitter > embeddings > vector store > retriever > prompt > model >
+parser; citations; metadata filters
+
+Orchestration chain for linear flows; LangGraph for state, loops, approvals, persistence; limits
+and retries everywhere
+Agents
+
+small tools, least privilege, step and cost limits, checkpoints, human approval
+for risky actions
+
+Evaluation
+
+golden dataset; retrieval metrics + generation metrics + tool correctness;
+deterministic checks first; validate LLM judges; run in CI
+
+Observability trace every request; tag version and user/session; monitor cost, latency, errors;
+feed failures back into datasets
+Hygiene
+
+pin package versions; test imports after upgrades; keep API keys out of code
+
+Quick revision: one-line answers (1/2)
+
+6 · Quick Reference
+
+Question
+
+Short answer
+
+LangChain RAG chain?
+
+retriever | format | prompt | model | parser composed with LCEL.
+
+LlamaIndex objects?
+
+Document, Node, Index, Retriever, Query Engine, Response Synthesizer.
+
+Haystack building
+blocks?
+
+Components connected by typed sockets in a Pipeline, with Document Stores.
+
+LlamaIndex response
+modes?
+
+compact (1 call), refine (1 per chunk), tree_summarize, simple_summarize.
+
+LangGraph in one line?
+
+Stateful graphs: state, nodes, edges, conditional routing, cycles, checkpoints,
+interrupts.
+
+Checkpointer?
+
+Saves state per step per thread_id: memory, resume, human-in-the-loop, time
+travel.
+
+CrewAI building blocks?
+
+Agents (role, goal, backstory), Tasks, Crews, Processes; Flows for control.
+
+LangChain vs
+LangGraph?
+
+Components and standard agent vs low-level stateful orchestration;
+create_agent is a LangGraph graph.
+
+Quick revision: one-line answers (2/2)
+
+6 · Quick Reference
+
+Question
+
+Short answer
+
+Faithfulness?
+
+Share of answer claims supported by the retrieved context.
+
+Answer relevancy?
+
+How well the answer addresses the question (similarity to questions it
+implies).
+
+Context precision vs
+recall?
+
+Relevant chunks ranked high vs reference information covered.
+
+DeepEval in CI?
+
+assert_test inside pytest: metric below threshold fails the build.
+
+LLM-as-a-judge risks?
+
+Bias, noise, cost: validate against human labels.
+
+Trace and span?
+
+A trace is a tree of spans: chain, retriever, LLM, tool with inputs, outputs,
+timing, tokens.
+
+LangSmith vs Langfuse vs
+Phoenix?
+
+Hosted LangChain-centric vs open-source with prompt management vs
+open-source OpenTelemetry-based.
+
+Why pin versions?
+
+These APIs change often: tested imports broke across versions.

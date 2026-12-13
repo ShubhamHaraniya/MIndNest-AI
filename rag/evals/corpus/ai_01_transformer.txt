@@ -1,0 +1,6034 @@
+1 Transformer Fundamentals
+2 Input Representation & Embeddings
+
+Transformer Architecture
+Core Syllabus
+
+3 Attention Mechanism
+4 Types of Attention
+5 Positional Encoding & Position Embeddings
+6 Transformer Encoder Architecture
+7 Transformer Decoder Architecture
+8 Feed-Forward Networks & Activation Functions
+9 Normalization & Residual Mechanisms
+
+From RNNs to attention and the Transformer: embeddings, selfattention, positional encodings, encoder and decoder blocks,
+normalisation, masking, BERT, GPT, T5, MQA, GQA, MoE, KV cache and
+FlashAttention.
+
+10 Attention Masking
+11 Transformer Architecture Variants
+12 Modern Transformer Architectures
+13 Transformer Optimization & Efficiency
+14 Putting It Together
+
+14 sections · slides with diagrams, worked numerical examples and a tested numpy reference implementation
+
+Syllabus coverage map
+Each syllabus section has a divider listing its exact topics, followed by in-depth slides
+
+Foundations and inputs
+
+Masking and variants
+
+# Section
+
+Slides
+
+Section
+
+Slides
+
+1 Transformer Fundamentals
+
+3-16
+
+Attention Masking
+
+110-118
+
+2 Input Representation & Embeddings
+
+17-24
+
+Transformer Architecture Variants
+
+119-126
+
+3 Attention Mechanism
+
+25-41
+
+4 Types of Attention
+
+42-53
+
+Modern designs and efficiency
+
+5 Positional Encoding & Position Embeddings
+
+54-64
+
+Blocks
+# Section
+
+Slides
+
+6 Transformer Encoder Architecture
+
+65-76
+
+7 Transformer Decoder Architecture
+
+77-87
+
+8 Feed-Forward Networks & Activation
+Functions
+
+88-99
+
+9 Normalization & Residual Mechanisms
+
+100-109
+
+Section
+
+Slides
+
+12 Modern Transformer Architectures
+
+127-138
+
+13 Transformer Optimization & Efficiency
+
+139-152
+
+14 Putting It Together
+
+153-159
+
+IN THIS SECTION
+What is a Transformer?
+Evolution: RNN → LSTM → Attention → Transformer
+
+Why Transformers replaced RNNs/LSTMs for many NLP tasks
+Original Transformer Architecture
+Encoder–Decoder Architecture
+Encoder-Only Architecture
+Decoder-Only Architecture
+Transformer Architecture Variants
+BERT
+GPT
+
+Transformer Fundamentals
+
+Part 01 · Foundations: the model that changed deep learning.
+
+What is a Transformer?
+• A neural network architecture for sequences
+built on attention: every position directly
+reads information from every other position
+• Introduced in 'Attention Is All You Need'
+(Vaswani et al., 2017) for machine translation;
+now the base of LLMs, vision, speech, code
+and protein models
+• Core idea: no recurrence; a stack of identical
+blocks, each = attention + feed-forward,
+wrapped with residual connections and
+normalisation
+• Input: token vectors + position information.
+Output: a context-aware vector for every
+token
+
+1 · Transformer Fundamentals
+
+Tokenise
+
+Text
+'The cat sat'
+
+The
+cat
+sat
+
+Token ids
+
+Embedding lookup
+
++ Position
+
+X (n x d)
+
+[464, 3797, 3332]
+
+row of E per id
+
+added or applied inside attention
+
+to layer 1
+
+shapes: ids (n,) > embeddings (n, d) > + positions (n, d) > X (n, d)
+d is d_model, the width of the residual stream (512, 768, 4096 ...)
+
+Tokens become vectors, then flow through stacked blocks
+
+Mental model: each layer lets tokens exchange
+information (attention) and then process it
+individually (feed-forward).
+
+Evolution: RNN > LSTM > attention > Transformer
+
+1 · Transformer Fundamentals
+
+1980s-90s
+
+2014-2015
+
+2017
+
+2018-2020
+
+RNN
+
+LSTM / GRU
+
+Seq2seq + attention
+
+Transformer
+
+BERT, GPT, T5
+
+hidden state, sequential
+vanishing gradients
+
+gates keep memory
+still sequential
+
+decoder looks back
+at all encoder states
+
+attention only
+parallel over tokens
+
+pre-training at scale
+encoder / decoder / both
+
+each step fixes a limit of the previous one: memory, long-range access, parallelism, scale
+
+Each step addressed a limit of the previous one
+
+Stage
+
+Idea
+
+RNN
+
+hidden state carries the past; one step per slow (sequential), vanishing/exploding gradients,
+token
+forgets long-range context
+
+LSTM / GRU
+
+gated cell state keeps information longer
+
+still sequential; a fixed-size bottleneck; hard to scale
+
+Seq2seq + attention (Bahdanau
+2014, Luong 2015)
+
+decoder looks at all encoder states,
+weighted by relevance
+
+still built on RNNs
+
+Transformer (2017)
+
+attention only; parallel over positions
+
+quadratic cost in sequence length
+
+Limit it left
+
+RNN and LSTM: the sequential bottleneck
+
+1 · Transformer Fundamentals
+
+forget gate
+
+x_t, h_t-1
+
+cell state c_t
+c = f * c_prev + i * g
+
+input gate
+
+h_t = o * tanh(c_t)
+to next step
+
+output gate
+gates (sigmoid) decide what to forget, write and expose
+
+LSTM gates control a cell state
+
+Example. Path length between token 1 and token 100 in an
+RNN: 99 steps. In a Transformer layer: 1 step (direct attention).
+
+• Each hidden state depends on the previous one: T steps
+cannot run in parallel
+• Gradients pass through T multiplications: vanish or
+explode; LSTM gates ease this but do not remove it
+• The whole past is squeezed into one fixed-size vector
+
+Why Transformers replaced RNNs/LSTMs for many NLP tasks
+
+1 · Transformer Fundamentals
+
+RNN: T sequential steps; path length between distant tokens = T
+
+Transformer: one layer connects all pairs; path length = 1
+
+Sequential recurrence versus all-pairs attention
+
+RNN / LSTM
+
+Transformer
+
+Parallelism over positions
+
+none (sequential)
+
+full (matrix multiplications)
+
+Path length between distant tokens
+
+O(n)
+
+O(1)
+
+Long-range dependencies
+
+weak
+
+strong
+
+Training speed on GPUs/TPUs
+
+slow
+
+fast, scales with hardware
+
+Scaling with data and parameters
+
+plateaus
+
+keeps improving
+
+Cost per layer
+
+O(n d^2)
+
+O(n^2 d + n d^2)
+
+Inference per token
+
+O(1) state update
+
+needs KV cache; O(n) attention
+
+Original Transformer architecture
+
+1 · Transformer Fundamentals
+
+ENCODER (x6)
+
+DECODER (x6)
+Masked multi-head self-attention
+
+Multi-head self-attention
+
+Add & Norm
+
+Add & Norm
+Multi-head cross-attention
+
+encoder output
+
+Feed-forward
+
+Add & Norm
+Feed-forward
+
+Add & Norm
+
+Add & Norm
+
+Input embedding + position
+Output embedding + position (shifted right)
+source tokens
+target tokens so far
+Linear + softmax above the decoder > next-token probabilities
+
+Encoder (left) and decoder (right), six layers each
+
+Hyper-parameter (base model)
+
+Value
+
+layers N (encoder and decoder)
+
+model width d_model
+
+512
+
+heads h, key size d_k
+
+8, 64
+
+feed-forward width d_ff
+
+2048
+
+dropout
+
+0.1
+
+vocabulary (BPE, shared)
+
+about 37,000
+
+parameters
+
+about 65M (weights alone: 63M)
+
+Encoder-decoder architecture
+
+1 · Transformer Fundamentals
+
+Encoder-only
+
+Encoder-decoder
+
+Decoder-only
+
+BERT, RoBERTa
+
+T5, BART, original
+
+GPT, Llama, Mistral
+
+encoder
+
+decoder
+
+bidirectional
+
+input: bidirectional, output: causal
+
+causal (left to right)
+
+task: fill masked tokens,
+classify, embed
+
+task: translate, summarise,
+text-to-text
+
+task: generate text,
+chat, code, reasoning
+
+Three families: encoder-only, encoder-decoder, decoder-only
+
+• Encoder reads the source sequence with bidirectional selfattention and produces contextual vectors
+• Decoder generates the target one token at a time: masked
+self-attention over what it has produced, cross-attention
+over the encoder output
+
+• Best when input and output are different sequences:
+translation, summarisation, speech recognition, text-to-text
+• Examples: original Transformer, T5, BART, mT5, Whisper
+
+Encoder-only architecture
+
+• Stack of encoder blocks only; every
+token attends to all tokens (left and
+right): bidirectional
+• Produces a contextual embedding per
+token; a classification head on [CLS] or
+pooled tokens gives sentence-level
+outputs
+• Trained with masked language
+modelling: predict hidden tokens from
+both sides
+• Cannot generate text naturally (no leftto-right factorisation)
+
+1 · Transformer Fundamentals
+
+Strength
+
+Typical tasks
+
+deep understanding
+of context
+
+classification, sentiment
+
+token-level outputs
+
+NER, POS tagging,
+extractive QA
+
+good embeddings
+
+retrieval, semantic
+similarity, reranking
+
+efficient inference
+(one pass)
+
+search, ranking
+
+Examples: BERT, RoBERTa, DistilBERT, ALBERT,
+DeBERTa, ELECTRA.
+
+Decoder-only architecture
+
+1 · Transformer Fundamentals
+
+• Stack of decoder blocks without cross- • Dominant architecture for LLMs: GPT,
+attention: masked self-attention + feedLlama, Mistral, Gemma, Qwen,
+forward
+DeepSeek, Claude-class models
+• Causal attention: token t sees only
+• One model for many tasks by
+tokens ≤ t; the model predicts the next
+prompting: understanding and
+token
+generation in one format
+• Trained on plain text with next-token
+• Input and output share one sequence;
+prediction: simple, scales to trillions of
+conditioning on the input is just a prefix
+tokens
+Decoder-only won the scaling race: a
+• Generation: sample a token, append it,
+simple objective, uniform architecture,
+repeat (autoregressive) with a KV cache and efficient generation.
+
+Transformer architecture variants
+
+1 · Transformer Fundamentals
+
+Encoder-only
+
+Encoder-decoder
+
+Decoder-only
+
+Examples
+
+BERT, RoBERTa
+
+T5, BART, original
+
+GPT, Llama, Mistral
+
+Attention
+
+bidirectional
+
+bidirectional + causal + cross causal
+
+Pre-training
+objective
+
+masked LM
+
+span corruption / denoising next-token prediction
+
+Generates text?
+
+no
+
+yes
+
+yes
+
+Main uses
+
+understanding,
+embeddings
+
+translation, summarisation
+
+chat, code, general
+LLMs
+
+Inference
+
+single forward pass
+
+encode once, decode
+iteratively
+
+iterative with KV
+cache
+
+Other variants: prefix-LM (bidirectional on the prompt, causal on the rest), Vision
+Transformers (patches as tokens), mixture-of-experts versions of any of these (section 12).
+
+BERT
+• Bidirectional Encoder Representations from
+Transformers (Devlin et al., 2018)
+• Encoder-only; BERT-base: 12 layers, d =
+768, 12 heads, d_ff = 3072, about 109M
+parameters; BERT-large: 24 layers, d =
+1024, 340M
+• Input: [CLS] sentence A [SEP] sentence
+B [SEP] with token + segment + position
+embeddings
+• Pre-training: masked language modelling
+(15% of tokens) and next-sentence
+prediction (dropped by later models)
+• Fine-tune with a small head per task
+
+1 · Transformer Fundamentals
+
+BERT: masked language modelling
+input: The [MASK] sat on the [MASK] .
+predict: cat , mat (using left AND right context)
+
+GPT: causal language modelling
+input: The cat sat on
+predict: the (next token, left context only)
+
+T5: span corruption (text-to-text)
+input: The <X> on the <Y> . target: <X> cat sat <Y> mat
+encoder reads input; decoder generates the spans
+
+BERT, GPT and T5 learn from different corruption schemes
+
+GPT
+• Generative Pre-trained Transformer (OpenAI;
+GPT-1 2018, GPT-2 2019, GPT-3 2020 and later)
+• Decoder-only with causal masking and
+learned (GPT-2) positions; GPT-2 small: 12
+layers, d = 768, 12 heads, context 1024, about
+124M parameters
+• Pre-training: next-token prediction on webscale text
+• Scaling (GPT-3, 175B) showed in-context
+learning: tasks solved from a prompt with
+examples
+• Post-training (instruction tuning, RLHF) turns
+the base model into an assistant
+
+1 · Transformer Fundamentals
+
+loss = -sum_t log p(x_t | x_1 ... x_{t-1})
+input : The
+target: cat
+by one
+
+cat
+sat
+
+sat
+on
+
+on
+the
+
+the
+mat
+
+# shifted
+
+Modern open models (Llama, Mistral, Qwen) follow
+the GPT recipe with pre-norm, RoPE, RMSNorm,
+SwiGLU and GQA (sections 5, 8, 9, 12).
+
+• Text-to-Text Transfer Transformer (Raffel et
+al., 2019)
+• Encoder-decoder; every task is text in, text
+out, signalled by a prefix: translate
+English to German: ... ,
+summarize: ...
+
+• Pre-training: span corruption: random
+spans replaced by sentinel tokens <X> ; the
+decoder generates the missing spans
+• Uses relative position biases, no bias terms,
+pre-LN with RMS-style norm (T5.1.1 adds
+GEGLU)
+• Sizes: small (60M) to 11B; mT5 is
+multilingual; Flan-T5 is instruction-tuned
+
+1 · Transformer Fundamentals
+
+encoder input : The <X> on the <Y> .
+decoder target: <X> cat sat <Y> mat <Z>
+task format
+: "translate English to
+German: That is good."
+-> "Das ist gut."
+
+One architecture, one loss, one format: easy
+to transfer across tasks.
+
+Section 1: key takeaways
+
+• Transformer = attention + feedforward blocks with residuals and
+normalisation; no recurrence
+• RNN > LSTM > attention >
+Transformer: removing recurrence
+gave parallelism and scale
+• Original: encoder-decoder, 6 + 6
+layers, d = 512, 8 heads
+
+1 · Transformer Fundamentals
+
+• Encoder-only (BERT): bidirectional,
+understanding
+• Decoder-only (GPT): causal,
+generation, now dominant
+• Encoder-decoder (T5): input-tooutput tasks
+
+IN THIS SECTION
+
+Token Embeddings
+
+Embedding Dimensions
+Embedding Matrix
+Positional Information
+Token + Positional Embedding Combination
+Input Representation Flow
+
+Input Representation &
+Embeddings
+How text becomes the matrix X that enters the first layer.
+
+Token embeddings
+
+• Text is split into tokens (sub-words by
+BPE/WordPiece/SentencePiece); each
+token has an integer id
+• A token embedding is a learned
+vector for each id: similar tokens end
+up with similar vectors
+• Embeddings are trained jointly with
+the model by backpropagation
+• Context is not in the embedding:
+'bank' has one input vector; attention
+later makes it context-dependent
+
+2 · Input Representation & Embeddings
+
+"The cat sat"
+tokens : [The] [ cat] [ sat]
+ids
+: [464] [3797] [3332]
+vectors: e(464), e(3797), e(3332)
+each of length d
+
+id -> row of the embedding matrix E (V
+x d)
+
+Sub-word tokens keep the vocabulary finite
+(30k-250k) while covering any text; rare
+words split into pieces.
+
+Embedding dimensions
+Model
+
+2 · Input Representation & Embeddings
+
+d_model Layers Vocabulary
+
+Original
+512
+Transformer (base)
+
+6+6
+
+~37k
+
+BERT-base / GPT-2 768
+small
+
+30.5k /
+50.3k
+
+BERT-large / GPT-2 1024
+medium
+
+30.5k /
+50.3k
+
+Llama-2 7B
+
+4096
+
+32k
+
+Llama-2 70B
+
+8192
+
+32k
+
+GPT-3 175B
+
+12288
+
+50k
+
+• d_model is the width of the vector for
+each token and of the residual stream:
+every sublayer reads and writes
+d_model numbers
+• Larger d: more capacity per token, cost
+grows with d^2 in projections and FFN
+• d must be divisible by the number of
+heads: d_k = d / h
+• Typical ratios: d_ff = 4d (or ~8d/3 with
+gated FFN); head size 64 or 128
+• Embedding values are small (init std
+about 0.02)
+
+Embedding matrix
+
+2 · Input Representation & Embeddings
+
+E: V x d
+id 0
+id 1
+id 2
+id 3797 (cat)
+id 3
+
+lookup
+
+vector for 'cat'
+[0.12, -0.8, ... , 0.4]
+length d
+
+id 4
+id 5
+id 6
+id 7
+
+one-hot(id) x E = row id
+V rows (30k-250k), d columns, trained
+
+A token id selects one row of E
+
+Example. GPT-2: 50,257 x 768 = 38.6M parameters. Llama-2 7B:
+32,000 x 4,096 = 131M (input) + 131M (output head, untied).
+
+• Lookup, not multiplication, in practice (same result)
+• Parameters: V x d
+
+• Weight tying: the output projection reuses E (transposed):
+GPT-2 does, saving V x d parameters
+• Original Transformer multiplies embeddings by
+sqrt(d_model) (22.6 for 512) to match the scale of position
+encodings
+
+Positional information
+• Self-attention treats its input as a set:
+shuffling the tokens just shuffles the
+outputs (permutation equivariant)
+• Without position, 'dog bites man' and
+'man bites dog' look the same
+• So the model must be told where each
+token is
+• Two families: add a position vector to
+the embedding (sinusoidal, learned
+absolute), or modify attention with
+relative information (relative bias,
+RoPE, ALiBi)
+
+2 · Input Representation & Embeddings
+
+Example. Tested: with random weights,
+permuting the input rows permutes the
+output rows in exactly the same way (max
+difference < 1e-9). Attention alone carries
+no order information.
+
+Details of each scheme are in section 5.
+
+Token + positional embedding combination
+
+• Add (not concatenate): keeps width d;
+the first layer sees both identity and
+position
+• Sinusoidal: fixed function of t;
+learned: a second table P (max_len x
+• BERT adds three embeddings: token +
+segment + position
+• RoPE/ALiBi models add nothing here:
+position enters inside attention
+
+2 · Input Representation & Embeddings
+
+Example. d = 4. Token embedding of 'cat' =
+[0.2, -0.1, 0.4, 0.3]; position 2 sinusoidal
+row = [0.909, -0.416, 0.020, 1.000]. Sum =
+[1.109, -0.516, 0.420, 1.300].
+PE (pos 0..3, d=4) = [ 0.000 1.000
+0.000 1.000]
+[ 0.841 0.540
+0.010 1.000]
+[ 0.909 -0.416
+0.020 1.000]
+[ 0.141 -0.990
+0.030 1.000]
+
+Input representation flow
+
+Text
+'The cat sat'
+
+Tokenise
+The
+cat
+sat
+
+2 · Input Representation & Embeddings
+
+Token ids
+
+Embedding lookup
+
++ Position
+
+X (n x d)
+
+[464, 3797, 3332]
+
+row of E per id
+
+added or applied inside attention
+
+to layer 1
+
+shapes: ids (n,) > embeddings (n, d) > + positions (n, d) > X (n, d)
+d is d_model, the width of the residual stream (512, 768, 4096 ...)
+
+From text to the input matrix X
+ids = tokenizer("The cat sat")
+# (n,)
+(3,)
+= E[ids]
+# (n, d)
+token vectors
+= x + P[:n]
+# (n, d)
+positions (if absolute)
+# x is now the input to layer 1; the batch adds a leading
+dimension: (B, n, d)
+
+• Batching: pad sequences to the same length and keep a
+padding mask (section 10)
+• Special tokens: [CLS] , [SEP] , <bos> , <eos> , <pad>
+• Embedding dropout (0.1) is applied after the sum in
+BERT/GPT-2
+• Shape stays (B, n, d) through every layer
+
+Section 2: key takeaways
+
+• Tokens > ids > rows of E (V x d);
+embeddings are learned
+• d_model = width of the residual
+stream; sets cost (d^2)
+• Embedding matrix = V x d
+parameters; output head may be
+tied
+
+2 · Input Representation & Embeddings
+
+• Attention is order-blind: positions
+must be injected
+• Input X = token embedding +
+positional information (add)
+• Shapes: ids (n,), X (n, d), batch (B, n,
+
+IN THIS SECTION
+What is Attention?
+Self-Attention
+
+Attention Mechanism
+
+Query, Key and Value (Q, K, V)
+Query, Key and Value Matrices
+Scaled Dot-Product Attention
+Attention Score Calculation
+Softmax in Attention
+Attention Weights
+Weighted Sum of Values
+Multi-Head Attention
+Head Splitting and Concatenation
+Output Projection
+
+The heart of the Transformer, with a fully worked numerical example.
+
+What is attention?
+
+• A way to combine information from
+many items, weighting each by
+relevance to the current need
+• Soft lookup: a query is compared with
+keys; the result is a weighted average
+of values
+• Differentiable: the weights are learned
+end to end
+• Before the Transformer: attention let a
+decoder focus on relevant source
+words while translating (Bahdanau
+2014)
+
+3 · Attention Mechanism
+
+Hard lookup
+(dictionary)
+
+Soft lookup (attention)
+
+find the one
+matching key
+
+compare with all keys
+
+return its value
+
+return a weighted mix of
+all values
+
+not differentiable
+
+differentiable
+
+Example. Query = 'it' in 'The animal did not
+cross the street because it was tired'.
+Attention puts high weight on 'animal' and
+returns a mix of the values, mostly its.
+
+Self-attention
+
+• Self-attention: queries, keys and
+values all come from the same
+sequence
+• Every token produces a query and is
+compared with every token's key
+(including itself)
+• The output for each token is a
+context-aware mix of all token
+values
+• One layer connects all pairs: n x n
+interactions computed with matrix
+multiplications
+
+3 · Attention Mechanism
+
+keys
+
+queries
+
+0.62
+
+0.07
+
+0.31
+
+sum = 1.00
+
+0.20
+
+0.40
+
+0.40
+
+sum = 1.00
+
+0.40
+
+0.20
+
+0.40
+
+sum = 1.00
+darker = more attention
+
+Attention weights of the worked example (3 tokens)
+
+Self-attention = each token asks the
+whole sequence a question and
+collects the answers.
+
+Query, key and value (Q, K, V)
+Role
+
+Question it answers
+
+3 · Attention Mechanism
+
+Library analogy
+
+Query q_i what is token i looking for?
+
+the search text you type
+
+Key k_j
+
+the title/keywords of each book
+
+what does token j offer / match on?
+
+Value v_j what content does token j contribute if selected? the text inside the book
+
+• Match score = q_i . k_j: high when
+the key fits the query
+• Output_i = sum_j weight_ij v_j
+• Separate roles let a token look for
+one thing and offer another (more
+expressive than using the raw
+embedding for all three)
+
+• All three are linear projections of
+the same input x
+• Different projection matrices =
+different learned 'views' of the token
+• Keys and values come from the
+same positions; queries decide
+which to read
+
+Query, key and value matrices (worked example)
+
+nxd
+
+W_Q
+
+d x d_k
+
+n x d_k
+
+W_K
+
+d x d_k
+
+n x d_k
+
+W_V
+
+d x d_k
+
+n x d_k
+
+3 · Attention Mechanism
+
+Q = X W_Q what am I looking for?
+
+K = X W_K what do I offer?
+
+V = X W_V what do I carry?
+
+Three learned projections of X
+X (3x4) = [
+
+W_Q (4x2) = [
+
+Q = X W_Q = [
+
+K = X W_K = [
+
+V = X W_V = [
+
+Toy numbers: d_model = 4, d_k = 2, three tokens. W_K and W_V are listed
+in the code on a later slide.
+
+Scaled dot-product attention
+
+3 · Attention Mechanism
+
+Q K^T
+
+/ sqrt(d_k)
+
++ mask
+
+softmax
+
+xV
+
+scores n x n
+
+keep variance ~1
+
+-inf on blocked
+
+rows sum to 1
+
+weighted sum
+
+Attention(Q, K, V) = softmax( Q K^T / sqrt(d_k) + M ) V
+output has the same shape as V: n x d_v
+
+The full attention computation
+
+• Shapes: Q (n x d_k), K (n x d_k), V (n x d_v) >
+scores (n x n) > output (n x d_v)
+• M is the optional mask (0 where allowed, -inf
+where blocked)
+• All rows computed at once with matrix
+multiplications
+
+Attention score calculation (worked example)
+Q = [
+K = [
+
+Q K^T = [
+
+5.0
+1.0
+3.0
+
+2.0
+2.0
+2.0
+
+4.0]
+2.0]
+3.0]
+
+divide by sqrt(d_k) = sqrt(2) = 1.414:
+scores = [ 3.536 1.414 2.828]
+[ 0.707 1.414 1.414]
+[ 2.121 1.414 2.121]
+
+3 · Attention Mechanism
+
+• Entry (i, j) = q_i . k_j: how well token
+j's key matches token i's query
+• Row i holds the scores of token i
+against all tokens
+• Scaling by sqrt(d_k) keeps the scores
+in a range where softmax is wellbehaved (next slides)
+• Scores are raw (can be negative);
+softmax turns them into weights
+Example. Token 1 vs token 1: q1 = [2, 1],
+k1 = [2, 1]: dot = 5; scaled = 3.536.
+
+Why divide by sqrt(d_k)?
+
+• If q and k have independent
+components with mean 0 and
+variance 1, the dot product q . k has
+variance d_k (standard deviation
+sqrt(d_k))
+• Large scores push softmax into a
+saturated regime: one weight near
+1, others near 0, and tiny gradients
+• Dividing by sqrt(d_k) restores
+variance 1
+
+3 · Attention Mechanism
+
+d_k
+
+std of q.k (unscaled)
+
+after scaling
+
+128 11.3
+
+Example. Scores (8, 0, -8) unscaled:
+softmax = (1.000, 0.000, 0.000):
+saturated. Divided by 8: scores (1, 0, -1):
+softmax = (0.665, 0.245, 0.090): a useful
+spread.
+
+Softmax in attention
+
+• Applied row-wise: for each query, over
+its n keys
+• Outputs are positive and sum to 1: a
+probability distribution over positions
+• Numerically stable form subtracts the
+row max first (same result, no overflow)
+• Masked positions get score -inf so their
+weight is exactly 0
+
+3 · Attention Mechanism
+
+Example. Row 1 scores: [3.536, 1.414,
+2.828]. Subtract the max, exponentiate,
+normalise: weights [0.620, 0.074, 0.306]
+(sum = 1.0).
+def softmax(x, axis=-1):
+x = x - x.max(axis=axis,
+keepdims=True)
+# stability
+e = np.exp(x)
+return e / e.sum(axis=axis,
+keepdims=True)
+
+Attention weights
+
+3 · Attention Mechanism
+
+keys
+
+queries
+
+0.62
+
+0.07
+
+0.31
+
+sum = 1.00
+
+0.20
+
+0.40
+
+0.40
+
+sum = 1.00
+
+0.40
+
+0.20
+
+0.40
+
+sum = 1.00
+darker = more attention
+
+Row i = how much token i attends to each token
+W = softmax(scores) = [ 0.620
+[ 0.198
+[ 0.401
+
+0.074
+0.401
+0.198
+
+0.306]
+0.401]
+0.401]
+
+• Each row sums to 1 (tested)
+• Token 1 attends 62% to itself, 7% to token 2, 31% to token 3
+
+• Weights are data-dependent: recomputed for every input
+(unlike a fixed convolution kernel)
+• Attention maps are interpretable hints but not full
+explanations
+• Averaging over heads and layers blurs patterns; look per
+head
+
+Weighted sum of values (worked example)
+W = [ 0.620
+[ 0.198
+[ 0.401
+V = [ 2.0
+[ 0.0
+[ 1.0
+
+0.074
+0.401
+0.198
+1.0]
+3.0]
+2.0]
+
+0.306]
+0.401]
+0.401]
+
+output_1 = 0.620*V1 + 0.074*V2 + 0.306*V3
+= [1.546, 1.454]
+O = W V = [ 1.546
+[ 0.797
+[ 1.203
+
+1.454]
+2.203]
+1.797]
+
+3 · Attention Mechanism
+
+• Output row i = sum_j W_ij v_j: a blend
+of value vectors weighted by attention
+• Output has shape (n, d_v): same
+number of tokens as input
+• Token 1's new vector mixes 62% of its
+own value with information from the
+others
+• After the output projection and residual
+add, this becomes the layer's update to
+the token
+The tokens' vectors have exchanged
+information in one matrix product.
+
+Multi-head attention
+
+3 · Attention Mechanism
+
+head 1
+own W_Q, W_K, W_V
+attention, d_k = d/h
+
+head 2
+
+own W_Q, W_K, W_V
+attention, d_k = d/h
+
+Concat
+n x (h d_k) = n x d
+
+W_O
+dxd
+
+Output
+nxd
+
+head h
+own W_Q, W_K, W_V
+attention, d_k = d/h
+
+d = 512, h = 8: each head has d_k = 64; total parameters in the four projections = 4 d^2
+Split into h heads, attend in parallel, concatenate, project
+
+• Why heads: one attention pattern per layer is limiting; heads
+let the model attend to different relations at once (syntax,
+coreference, position, delimiters)
+• Each head uses a smaller subspace: d_k = d / h; total cost
+about the same as one big head
+
+• Heads are not hand-assigned: they specialise through
+training
+• Typical: h = 8 (d = 512), 12 (768), 32 (4096), 64 (8192)
+• Some heads are redundant and can be pruned
+
+Head splitting and concatenation
+# X: (n, d) with d = 8, h = 2 heads, d_k =
+d // h = 4
+Q = X @ Wq
+# (n, 8) one
+big projection
+Qh = Q.reshape(n, h, d_k)
+# split into
+heads: (n, 2, 4)
+...
+# attention per head -> (n, d_k) each
+H = concat(heads, axis=-1)
+# (n, h*d_k) =
+(n, 8)
+out = H @ Wo
+# (n, 8)
+output projection
+
+3 · Attention Mechanism
+
+• Splitting is a reshape of the projected
+matrix: columns [0:d_k] belong to head 1,
+[d_k:2d_k] to head 2, ...
+• Heads run in parallel as a batched matrix
+multiplication
+• Concatenation restores width d = h x d_k
+• Tested: a NumPy multi-head
+implementation maps (5, 8) input to a (5, 8)
+output
+• Same total compute as a single head of size
+Example. d = 512, h = 8: each head works on 64
+dimensions; 8 heads x 64 = 512.
+
+Output projection W_O
+
+• After concatenating head outputs (n
+x d), a final linear layer W_O (d x d)
+mixes information across heads
+• Without it, each head's output
+would stay in its own slice of the
+vector
+• It also maps the attention result into
+the residual stream basis before the
+residual add
+
+3 · Attention Mechanism
+
+Matrix
+
+Shape Parameters (d = 512)
+
+W_Q
+
+dxd
+
+262,144
+
+W_K
+
+dxd
+
+262,144
+
+W_V
+
+dxd
+
+262,144
+
+W_O
+
+dxd
+
+262,144
+
+Attention total
+
+1,048,576 = 4 d^2
+
+Biases add 4d more. Head-specific parts
+(W_Q, W_K, W_V per head) are slices of
+these big matrices.
+
+Complete attention in NumPy (tested)
+
+3 · Attention Mechanism
+
+def softmax(x, axis=-1):
+x = x - x.max(axis=axis, keepdims=True); e = np.exp(x); return e / e.sum(axis=axis,
+keepdims=True)
+def attention(Q, K, V, mask=None):
+scores = Q @ K.T / np.sqrt(Q.shape[-1])
+# (n, n)
+if mask is not None: scores = np.where(mask, scores, -1e9)
+weights = softmax(scores)
+# rows sum to 1
+return weights @ V, weights
+# (n, d_v)
+def multi_head(X, Wq, Wk, Wv, Wo, h, mask=None):
+d_k = X.shape[1] // h
+Q, K, V = X @ Wq, X @ Wk, X @ Wv
+heads = [attention(Q[:, i*d_k:(i+1)*d_k], K[:, i*d_k:(i+1)*d_k], V[:, i*d_k:(i+1)*d_k],
+mask)[0] for i in range(h)]
+return np.concatenate(heads, axis=1) @ Wo
+
+This exact code produced every attention number in this deck. Real implementations batch the heads with
+reshapes and use fused kernels (FlashAttention).
+
+Attention shapes and parameter summary
+
+3 · Attention Mechanism
+
+Quantity
+
+Shape
+
+Notes
+
+Input X
+
+(B, n, d)
+
+batch, tokens, width
+
+Q, K, V (all heads)
+
+(B, n, d)
+
+then reshaped to (B, h, n, d_k)
+
+Scores / weights
+
+(B, h, n, n)
+
+the quadratic term
+
+Per-head output
+
+(B, h, n, d_k)
+
+weights x V
+
+Concatenated
+
+(B, n, d)
+
+h x d_k = d
+
+Output after W_O
+
+(B, n, d)
+
+same as input: residual-friendly
+
+Parameters
+
+4 d^2
+
+plus biases
+
+FLOPs (projections)
+
+8 n d^2
+
+multiply-add = 2 FLOPs
+
+FLOPs (scores + weighted sum)
+
+4 n^2 d
+
+grows with n squared
+
+Section 3: key takeaways
+
+3 · Attention Mechanism
+
+• Attention = soft lookup: weights
+• Weights: rows sum to 1; output =
+from query-key similarity, applied to
+weighted sum of values
+values
+• Multi-head: split d into h heads,
+• Q = XW_Q, K = XW_K, V = XW_V:
+attend in parallel, concatenate, then
+roles of search, match and content
+W_O
+• softmax(QK^T / sqrt(d_k)) V;
+• Attention params 4d^2; compute
+scaling keeps softmax out of
+O(n^2 d)
+saturation
+
+IN THIS SECTION
+
+Self-Attention
+
+Causal / Masked Self-Attention
+Cross-Attention
+Encoder–Decoder Attention
+Bidirectional Attention
+Global Attention
+Local / Sliding Window Attention
+Sparse Attention
+
+Types of Attention
+
+The same operation with different sources of Q, K, V and different masks.
+
+Attention types at a glance
+
+4 · Types of Attention
+
+Full (bidirectional)
+
+Causal
+
+Cross (queries x source)
+
+Local / sliding window (w=3)
+
+Global + local
+
+Sparse (strided)
+
+Coloured cells = allowed query-key pairs
+
+Type
+
+Q from
+
+K, V from
+
+Allowed pairs
+
+Self (bidirectional)
+
+sequence
+
+same sequence
+
+all n x n
+
+Causal self
+
+sequence
+
+same sequence
+
+j ≤ i (lower triangle)
+
+Cross
+
+decoder
+
+encoder output
+
+all (n_dec x n_enc)
+
+Local / sliding
+
+sequence
+
+same
+
+|i - j| < w
+
+Global + local
+
+sequence
+
+same
+
+window + a few global tokens
+
+Sparse
+
+sequence
+
+same
+
+strided / block patterns
+
+Self-attention
+
+• Q, K and V are all projections of the
+same sequence X
+• Used in encoders (unmasked) and
+decoders (causally masked)
+• Lets each token gather context from
+its own sequence
+• Cost O(n^2 d) per layer for the full
+pattern
+
+4 · Types of Attention
+
+Q = X @ Wq; K = X @ Wk; V = X @
+Wv
+# same X for all three
+out = attention(Q, K, V,
+mask)
+# mask decides
+bidirectional vs causal
+
+Example. In 'The animal did not cross
+the street because it was tired', selfattention lets 'it' read from 'animal'
+directly, however far away.
+
+Causal / masked self-attention (worked example)
+full W = [ 0.620
+[ 0.198
+[ 0.401
+
+0.074
+0.401
+0.198
+
+causal W = [ 1.000
+[ 0.330
+[ 0.401
+
+0.000
+0.670
+0.198
+
+0.306]
+0.401]
+0.401]
+0.000]
+0.000]
+0.401]
+
+row 1 can only see token 1: weights (1, 0, 0)
+row 2 splits between tokens 1 and 2
+row 3 sees all three (same as full)
+
+4 · Types of Attention
+
+• Position i may attend only to positions j ≤ i:
+the future is masked
+• Implementation: add -inf above the diagonal
+before softmax; those weights become
+exactly 0 (tested: upper triangle = 0)
+• Needed for next-token prediction: the
+model must not peek at the answer
+• Allows parallel training on all positions at
+once (one mask, one pass)
+• Output of token 1 equals V1 exactly: [2, 1]
+Causal attention gives n training signals per
+sequence in one forward pass.
+
+Cross-attention
+
+• Queries from one sequence, keys and
+values from another
+• In encoder-decoder models: Q from
+the decoder state, K and V from the
+encoder output
+• Lets each generated token look at the
+source (which source words matter
+now?)
+• Score matrix is rectangular: n_decoder
+x n_encoder; no causal mask (the
+whole source is visible), but a padding
+mask applies
+
+4 · Types of Attention
+
+• Also used in multimodal models (text
+queries attend to image features) and
+in Perceiver / Flamingo-style
+architectures
+• Encoder K, V are computed once and
+reused at every decoding step
+Shapes: Q (n_dec, d_k), K and V (n_enc, d_k) >
+scores (n_dec, n_enc) > output (n_dec, d_v).
+
+Encoder-decoder attention
+
+4 · Types of Attention
+
+Masked multi-head self-attention
+causal mask: a position
+cannot see the future
+
+Add & Norm
+
+Cross-attention (encoder output)
+
+encoder
+K and V
+
+Add & Norm
+
+Feed-forward (FFN)
+
+GPT-style: no cross-attention
+
+Add & Norm
+
+Cross-attention sublayer inside the decoder block
+
+• 'Encoder-decoder attention' is the same
+mechanism as cross-attention in the original
+paper's terminology
+• Sits between masked self-attention and the
+feed-forward network in each decoder layer
+• Every decoder layer attends to the final
+encoder output (not the intermediate
+encoder layers)
+• Learns alignments similar to word alignment
+in translation
+• Decoder-only models drop this sublayer: the
+'source' is simply earlier tokens in the same
+sequence
+
+Bidirectional attention
+• No causal mask: every token attends to
+all tokens, left and right
+• Gives the richest context for
+understanding: the meaning of a word
+depends on what follows too
+• Used in encoders (BERT) and in the
+encoder of encoder-decoder models
+• Trained with masked language
+modelling (fill in blanks) instead of nexttoken prediction
+
+4 · Types of Attention
+
+Bidirectional
+
+Causal
+
+context for
+token i
+
+all tokens
+
+tokens ≤ i
+
+generation
+
+not natural
+
+natural
+
+training signal
+per sequence
+
+~15% of tokens
+(masked)
+
+every token
+
+KV cache at
+inference
+
+no (one pass)
+
+yes
+
+typical use
+
+understanding,
+embeddings
+
+language
+modelling
+
+Prefix-LM: bidirectional over the prompt,
+causal over the generated part (used in some
+encoder-decoder-style decoders).
+
+Global attention
+
+• A few designated tokens attend to all
+positions and are attended by all
+positions
+• Combine with local attention so cost
+stays linear in n: O(n w + n g) for
+window w and g global tokens
+• Global tokens act as summaries / hubs:
+[CLS], question tokens in QA, special
+markers
+• Longformer (sliding window + global)
+and BigBird (window + global +
+random) use this (verify details)
+
+4 · Types of Attention
+
+Sliding window (w = 4)
+
+Window + global tokens
+
+Block / strided sparse
+
+42 of 144 pairs
+
+50 of 144 pairs
+
+35 of 144 pairs
+
+Window + global tokens: the first column and row are global
+
+Information can still travel between distant
+tokens in two hops: token > global token >
+token.
+
+Local / sliding window attention
+
+• Each token attends only to the
+previous w tokens (causal) or w
+neighbours (bidirectional)
+• Cost O(n w) instead of O(n^2); KV
+cache size capped at w per layer
+• Receptive field grows with depth:
+after L layers information can come
+from about L x w tokens back
+• Used in Mistral 7B (w = 4096),
+Longformer, many hybrid models
+
+4 · Types of Attention
+
+Example. n = 8, window w = 3 (causal):
+allowed pairs = 21 versus causal full 36
+versus bidirectional full 64.
+Example. Mistral 7B: w = 4,096, 32
+layers: theoretical reach about 32 x
+4,096 = 131k tokens through stacked
+layers (information fades with distance).
+Exact long-range retrieval of a single fact
+beyond the window is not guaranteed.
+
+Sparse attention
+• Allow only a selected subset of querykey pairs: fixed patterns or learned/
+routed
+• Patterns: strided (every s-th token),
+block (local blocks), dilated, random,
+global
+• Sparse Transformer (Child et al. 2019):
+factorised patterns, cost about O(n sqrt
+• Native sparse / dynamic attention:
+learn which blocks to attend to (recent
+work: verify)
+
+4 · Types of Attention
+
+Sliding window (w = 4)
+
+Window + global tokens
+
+Block / strided sparse
+
+42 of 144 pairs
+
+50 of 144 pairs
+
+35 of 144 pairs
+
+Sliding window, window + global, strided/block sparse
+
+Pro
+
+Con
+
+near-linear
+cost
+
+can miss needed long-range
+links
+
+longer contexts needs custom kernels to be fast
+lower memory quality depends on the pattern
+
+Choosing an attention pattern
+
+4 · Types of Attention
+
+Need
+
+Pattern
+
+Cost
+
+Example
+
+understand a sentence/
+document
+
+full bidirectional
+
+O(n^2)
+
+BERT
+
+generate text
+
+causal
+
+O(n^2), KV cache
+
+GPT, Llama
+
+condition on a source
+
+cross-attention
+
+O(n_dec n_enc)
+
+T5, Whisper
+
+very long documents,
+bounded memory
+
+sliding window (+
+global)
+
+O(n w)
+
+Mistral, Longformer
+
+extreme length with some sparse / hierarchical ~O(n sqrt n) or O(n
+global links
+log n)
+
+Sparse Transformer,
+BigBird
+
+exact attention but faster
+
+FlashAttention
+
+same pattern,
+better kernel
+
+same FLOPs, less
+memory traffic
+
+Section 4: key takeaways
+
+• Self-attention: Q, K, V from one
+sequence; cross-attention: Q from
+the decoder, K, V from the encoder
+• Causal mask: lower triangle; future
+weights exactly 0; enables parallel
+training
+• Bidirectional for understanding,
+causal for generation
+
+4 · Types of Attention
+
+• Local / sliding window: O(n w),
+receptive field grows with depth
+• Global tokens link everything;
+sparse patterns trade coverage for
+cost
+• Pattern = mask + kernel: choose by
+task and length
+
+IN THIS SECTION
+
+Why Positional Information Is Required
+
+Positional Encoding &
+Position Embeddings
+
+Absolute Positional Encoding
+Sinusoidal Positional Encoding
+Learned Positional Embeddings
+Relative Positional Encoding
+Rotary Positional Embeddings (RoPE)
+ALiBi (Attention with Linear Biases)
+
+Telling an order-blind attention mechanism where tokens are.
+
+Why positional information is required
+
+• Attention computes weights from
+content only; the output for each
+token is a weighted average of values
+• Reordering input tokens only
+reorders outputs: the model is
+permutation equivariant (tested)
+• Order matters in language: 'dog bites
+man' ≠ 'man bites dog'
+• RNNs get order for free from
+recurrence; Transformers must be
+given it
+
+5 · Positional Encoding & Position Embeddings
+
+Approach
+
+Where position enters
+
+absolute (sinusoidal,
+learned)
+
+added to the input
+embeddings
+
+relative bias (T5),
+ALiBi
+
+added to attention
+scores
+
+RoPE
+
+rotates Q and K inside
+attention
+
+Example. Tested: for a random 5-token
+input, permuting the rows permutes the
+multi-head attention output rows
+identically. Without positions the model
+cannot tell the orders apart.
+
+Absolute positional encoding
+
+• Assign each position index p = 0, 1,
+2, ... its own vector PE(p), added to
+the token embedding
+• Two flavours: fixed (sinusoidal) and
+learned (a trainable table)
+• Simple and cheap
+• Limits: positions beyond the trained
+maximum length are unseen; the
+model must learn that offsets
+matter, since it only sees absolute
+indices
+
+5 · Positional Encoding & Position Embeddings
+
+Sinusoidal
+
+Learned
+
+parameters
+
+none
+
+max_len x
+
+max length
+
+any (formula) but fixed table
+untrained
+size
+
+extrapolation weak in practice
+
+none
+
+used by
+
+BERT,
+GPT-2
+
+original
+Transformer
+
+Sinusoidal positional encoding
+dim 0 (fast)
+
+5 · Positional Encoding & Position Embeddings
+
+dim 2
+
+dim 4 (slower)
+
+position
+
+Different dimensions oscillate at different frequencies
+
+PE (pos 0..3, d=4) = [ 0.000 1.000
+[ 0.841 0.540
+[ 0.909 -0.416
+[ 0.141 -0.990
+
+0.000
+0.010
+0.020
+0.030
+
+1.000]
+1.000]
+1.000]
+1.000]
+
+• Frequencies from 2*pi to 10000 x 2*pi: like digits of a
+number written in different bases
+• Each position gets a unique pattern; no parameters
+• Shift property: PE(p + k) is a linear function of PE(p):
+relative offsets are easy to express
+• Tested (d = 16): PE(p).PE(p + 3) = [5.543, 5.543, 5.543] at p
+= 0, 10 and 40: the dot product depends only on the offset
+
+Learned positional embeddings
+• A trainable matrix P (max_len x d); row
+p is added to the token at position p
+• Used by BERT (512 positions) and GPT-2
+(1024 positions); GPT-2: 1,024 x 768 =
+786,432 parameters
+• Works as well as sinusoidal inside the
+trained length (original paper found
+them similar)
+• Cannot extrapolate: no row exists for
+position 1025; long-context use requires
+retraining or interpolation tricks
+
+5 · Positional Encoding & Position Embeddings
+
+P = nn.Embedding(max_len, d)
+# learned table
+pos = torch.arange(n)
+0 .. n-1
+x = tok_emb(ids) + P(pos)
+(n, d)
+
+Learned = flexible and simple, but tied to a
+fixed context length.
+
+Relative positional encoding
+• What matters for language is usually
+how far apart two tokens are, not their
+absolute indices
+• Shaw et al. (2018): add learned
+embeddings of the relative distance (i j) inside the attention scores
+• Transformer-XL: relative terms for
+segment recurrence
+• T5: a learned scalar bias per relativedistance bucket (and per head) added
+to the scores; buckets are logarithmic
+for long distances
+
+5 · Positional Encoding & Position Embeddings
+
+• Position is injected into scores, not into
+the input
+• Generalises across positions: the same
+offset gets the same treatment
+anywhere
+• Cost: extra computation or parameters
+in attention; RoPE and ALiBi are
+cheaper
+
+Rotary positional embeddings (RoPE)
+
+5 · Positional Encoding & Position Embeddings
+
+pos 2
+pos 1
+
+x' = R(m theta) x
+<R(m) q, R(n) k> = <q, R(n - m) k>
+
+pos 0
+
+relative position appears in the score
+rotation keeps vector length unchanged
+theta_i = 10000^(-2i/d): fast to slow
+tested: scores at offset 3 = 2.367955 for positions 3, 10 and 50
+
+Rotate each 2D pair of q and k by an angle proportional to position
+
+• Applied to queries and keys only (not values), in every layer
+• Relative by construction: <R(m)q, R(n)k> depends on m - n
+only (tested: score = 2.367955 at positions (3,0), (10,7),
+(50,47))
+• Rotation preserves vector length; no extra parameters; used
+in Llama, Mistral, Qwen, GPT-NeoX
+
+RoPE in code and long-context extension
+def rope(x, pos, base=10000.0):
+d = x.shape[-1]
+theta = base ** (-np.arange(0, d, 2) /
+# one frequency per 2D pair
+ang = pos * theta; c, s = np.cos(ang),
+np.sin(ang)
+x1, x2 = x[0::2], x[1::2]
+out = np.empty_like(x)
+out[0::2] = x1 * c - x2 * s
+out[1::2] = x1 * s + x2 * c
+return out
+# score(m, n) = rope(q, m) @ rope(k, n)
+depends only on m - n
+
+5 · Positional Encoding & Position Embeddings
+
+• Rotating a pair by angle m*theta: with d = 2,
+theta = 1, the vector (1, 0) becomes (0.54,
+0.84) at position 1 and (-0.42, 0.91) at position
+• Extending context beyond training length:
+position interpolation (scale positions down),
+NTK-aware / YaRN (change the base or
+frequencies), then brief fine-tuning (verify
+details)
+• A larger base (e.g. 500,000 in some Llama 3
+models) slows rotation for long contexts
+(verify)
+Low-index pairs rotate fast (local order); high-index
+pairs rotate slowly (long range).
+
+ALiBi: attention with linear biases
+
+5 · Positional Encoding & Position Embeddings
+
+bias added to scores (slope 0.5)
+
+-0.0
+
+masked
+
+masked
+
+masked
+
+-0.5
+
+-0.0
+
+masked
+
+masked
+
+-1.0
+
+-0.5
+
+-0.0
+
+masked
+
+-1.5
+
+-1.0
+
+-0.5
+
+-0.0
+
+bias = -m x (i - j)
+slopes m for 8 heads:
+
+1/2, 1/4, 1/8, ... , 1/256
+heads with small slopes see far;
+heads with large slopes focus nearby
+
+A distance penalty added to scores; no position embeddings at all
+
+• Penalty grows linearly with distance; each head h has a fixed
+slope m_h = 2^(-8h/H): for 8 heads 1/2, 1/4, ..., 1/256 (tested:
+0.5, 0.25, 0.125...)
+• No position vectors, no parameters
+• Designed to extrapolate to longer sequences than seen in
+training (Press et al., 2021); used in BLOOM and MPT
+• Inductive bias: recent tokens matter more; later work finds RoPE
+variants often stronger at very long context
+
+Comparing positional schemes
+Scheme
+
+Where
+
+Sinusoidal
+
+Params
+
+5 · Positional Encoding & Position Embeddings
+
+Relative? Extrapolation
+
+Used by
+
+input (add) 0
+
+implicitly weak
+
+original
+Transformer
+
+Learned
+absolute
+
+input (add) max_len x d
+
+no
+
+none
+
+BERT, GPT-2
+
+Relative bias
+
+scores
+
+few (buckets x
+heads)
+
+yes
+
+moderate
+
+RoPE
+
+Q, K
+rotation
+
+yes
+
+good with
+scaling
+
+Llama, Mistral,
+Qwen
+
+ALiBi
+
+score bias
+
+yes
+
+good
+
+BLOOM, MPT
+
+Modern LLMs mostly use RoPE: relative, parameter-free, compatible with fast
+attention kernels, and extendable with scaling.
+
+Section 5: key takeaways
+
+5 · Positional Encoding & Position Embeddings
+
+• Attention is permutation
+• RoPE: rotate Q and K by position;
+equivariant: position must be
+score depends on m - n
+injected
+• ALiBi: linear distance penalty,
+• Sinusoidal: fixed waves; learned:
+extrapolates
+trainable table (fixed max length)
+• Modern default: RoPE with context• Relative schemes encode distance (i
+extension scaling
+- j) in the scores
+
+IN THIS SECTION
+
+Encoder Block Architecture
+
+Transformer Encoder
+Architecture
+
+Multi-Head Self-Attention Layer
+Add & Norm
+Feed-Forward Network
+Residual Connections
+Layer Normalization
+Pre-LN vs Post-LN
+Dropout
+Stacking Multiple Encoder Layers
+
+One block, repeated: attention, feed-forward, residuals and normalisation.
+
+Encoder block architecture
+
+6 · Transformer Encoder Architecture
+
+xN
+
+Multi-head self-attention
+
+Add & Norm
+
+input: n x d
+output: n x d
+
+residual
+
+Feed-forward (FFN)
+
+same shape in and out:
+blocks stack freely
+
+Add & Norm
+
+Two sublayers, each with a residual connection and normalisation
+
+• Two sublayers: multi-head self-attention, then position-wise
+feed-forward network
+• Each is wrapped: residual add + layer norm
+• Input and output both (n x d): blocks stack
+
+Multi-head self-attention layer
+
+• Mixing across positions: the only
+place tokens exchange information
+in the encoder block
+• Bidirectional: no causal mask; a
+padding mask hides padded tokens
+• Output: each token's vector
+enriched with context from all
+tokens
+• Parameters 4d^2; FLOPs 8nd^2
+(projections) + 4n^2d (attention)
+
+6 · Transformer Encoder Architecture
+
+def self_attention_layer(x,
+mask):
+# x: (B, n, d)
+q, k, v = x @ Wq, x @ Wk, x @
+Wv
+# projections
+heads = attention_per_head(q, k,
+v, mask) # (B, h, n, d_k)
+return concat(heads) @
+Wo
+# (B, n, d)
+
+Illustrative pseudo-code; the tested
+NumPy version is in section 3.
+
+Add & Norm
+
+6 · Transformer Encoder Architecture
+
+• Add: residual connection x +
+Sublayer(x)
+
+• Norm: layer normalisation of the
+sum (post-LN in the original
+encoder)
+• Together they appear after both
+sublayers: 'Add & Norm' boxes in
+the paper's diagram
+• Keep activations at a stable scale
+and give gradients a direct path
+
+Example. Sublayer output [0.5, -0.5, 1.0,
+0.0] added to input [1.0, 2.0, 3.0, 4.0]
+gives [1.5, 1.5, 4.0, 4.0]; LN then
+rescales it to mean 0, std 1.
+Modern LLMs normalise before the
+sublayer (pre-LN): see the Pre-LN vs PostLN slide.
+
+Feed-forward network (in the encoder block)
+
+• Applied to each position
+independently (same weights at every
+position)
+• Expands d to d_ff (4d), applies an
+activation, projects back
+• Holds about 2/3 of the block's
+parameters: 2 x d x 4d = 8d^2 versus
+4d^2 in attention
+• Acts as a per-token memory / feature
+transformer after attention has mixed
+context
+
+6 · Transformer Encoder Architecture
+
+d = 512
+
+hidden
+4d = 2048
+
+output
+d = 512
+
+params = 2 x d x 4d = 8 d^2
+(2/3 of a block's weights)
+
+activation: ReLU / GELU / SwiGLU
+
+Expand, activate, project
+
+Details of activations and gated variants in
+section 8.
+
+Residual connections (in the encoder block)
+
+6 · Transformer Encoder Architecture
+
+layer outputs are added to the stream, never replace it: x := x + f(norm(x))
+
+residual stream x (n x d)
+
+Attn
+
+FFN
+
+Attn
+
+FFN
+
+Each sublayer adds an update to the residual stream
+
+• The identity path lets the input pass through
+unchanged and gradients flow directly to earlier layers
+• Each layer learns a correction rather than a whole
+new representation
+• Required for training stacks of 12-100+ layers
+
+Layer normalization (in the encoder block)
+
+• Normalises across the d features of
+one token (not across the batch),
+then applies learned scale gamma
+and shift beta
+• Independent of batch size and
+sequence length: works for variablelength text and autoregressive
+inference
+
+6 · Transformer Encoder Architecture
+
+Example. x = [2, 4, 6, 8]: mean = 5,
+variance = 5; normalised = [-1.342,
+-0.447, 0.447, 1.342] (mean 0, std 1)
+before gamma and beta.
+Batch norm (statistics over the batch)
+works poorly for variable-length
+sequences: hence layer norm.
+
+Pre-LN vs Post-LN
+
+6 · Transformer Encoder Architecture
+
+Post-LN (original)
+
+Pre-LN (GPT-2, Llama)
+
+Attention
+
+y = LN( x + Attn(x) )
+
+LayerNorm
+
+norm AFTER the add
+
+Add
+
+needs LR warm-up;
+harder to train deep
+
+LayerNorm
+
+y = x + Attn( LN(x) )
+identity path untouched
+
+Attention
+
+stable gradients;
+final LN before output
+
+Add (with x)
+
+Where the normalisation sits relative to the residual
+
+• Post-LN (original, BERT): LN(x + F(x)) . Needs learning-rate
+warm-up; deep stacks can be unstable
+• Pre-LN (GPT-2, Llama): x + F(LN(x)) . Clean identity path;
+much more stable; needs a final LN before the output head
+
+• Post-LN can give slightly better results when it trains; Pre-LN is
+the default for large models
+• Variants: Sandwich, DeepNorm, QK-norm for very large
+models (verify)
+
+Dropout
+
+• Dropout: during training, randomly
+zero activations with probability p
+and scale the rest by 1/(1-p); at
+inference it is off
+• Original Transformer: p = 0.1 on
+sublayer outputs (before the
+residual add), on embeddings +
+positions, and optionally on
+attention weights
+• Regularises; large LLMs trained on
+huge data often use no dropout (one
+epoch, little overfitting)
+
+6 · Transformer Encoder Architecture
+
+Example. p = 0.1, activation vector [1.0,
+2.0, 3.0, 4.0]: if the third entry is
+dropped, the output is [1.11, 2.22, 0,
+4.44] (kept entries scaled by 1/0.9) so
+the expected value is unchanged.
+y = x + dropout(sublayer(x),
+p=0.1)
+# training only
+# eval: y = x + sublayer(x)
+
+Stacking multiple encoder layers
+
+• Identical blocks (own weights) applied
+in sequence: output of layer l is input
+to layer l+1
+• Early layers: local/syntactic features;
+middle: semantic relations; late: taskspecific (observed in probing studies)
+• Typical depths: 6 (original), 12 (BERTbase), 24 (BERT-large)
+• Cost grows linearly with depth; the
+residual stream keeps all layers
+connected
+
+6 · Transformer Encoder Architecture
+
+Model
+
+Layers d
+
+Params
+per
+layer
+
+Original
+encoder
+
+512
+
+3.15M
+
+~19M +
+embeddings
+
+BERTbase
+
+768
+
+7.08M
+
+109M incl.
+embeddings
+
+BERTlarge
+
+1024 12.6M
+
+Total
+
+340M
+
+Example. BERT-base layer: 4 x 768^2
+(attention) + 2 x 768 x 3072 (FFN) = 2.36M
++ 4.72M = 7.08M; 12 layers = 85M;
+embeddings add ~24M.
+
+An encoder block in code
+
+6 · Transformer Encoder Architecture
+
+class EncoderBlock(nn.Module):
+# illustrative PyTorch; post-LN as in the
+original paper
+def __init__(self, d=512, h=8, d_ff=2048, p=0.1):
+super().__init__()
+self.attn = nn.MultiheadAttention(d, h, dropout=p, batch_first=True)
+self.ffn = nn.Sequential(nn.Linear(d, d_ff), nn.ReLU(), nn.Dropout(p), nn.Linear(d_ff,
+d))
+self.ln1, self.ln2 = nn.LayerNorm(d), nn.LayerNorm(d)
+self.drop = nn.Dropout(p)
+def forward(self, x, pad_mask=None):
+# x: (B, n, d); pad_mask: True where
+padded
+a, _ = self.attn(x, x, x, key_padding_mask=pad_mask)
+x = self.ln1(x + self.drop(a))
+# Add & Norm 1
+x = self.ln2(x + self.drop(self.ffn(x)))
+# Add & Norm 2
+return x
+# (B, n, d): same shape in and out
+encoder = nn.ModuleList([EncoderBlock() for _ in range(6)])
+
+Illustrative code (PyTorch not run here). The numerical pieces (attention, LayerNorm, masks) are tested in
+NumPy in this deck.
+
+Section 6: key takeaways
+
+• Encoder block = MHSA + FFN, each
+with residual + LayerNorm
+• Bidirectional attention, padding
+mask only
+• FFN holds ~2/3 of parameters;
+attention 1/3
+
+6 · Transformer Encoder Architecture
+
+• Residual stream: layers add
+updates; identity path aids gradients
+• LayerNorm per token; pre-LN is the
+stable modern default
+• Stack 6-24 identical blocks; dropout
+0.1 in classic models
+
+IN THIS SECTION
+
+Decoder Block Architecture
+
+Transformer Decoder
+Architecture
+
+Masked Multi-Head Self-Attention
+Cross-Attention Layer
+Feed-Forward Network
+Residual Connections
+Layer Normalization
+Add & Norm
+Causal Masking
+Stacking Multiple Decoder Layers
+
+Generating one token at a time, with a mask that hides the future.
+
+Decoder block architecture
+
+7 · Transformer Decoder Architecture
+
+Masked multi-head self-attention
+causal mask: a position
+cannot see the future
+
+Add & Norm
+
+Cross-attention (encoder output)
+
+encoder
+K and V
+
+Add & Norm
+
+Feed-forward (FFN)
+
+GPT-style: no cross-attention
+
+Add & Norm
+
+Three sublayers, each with Add & Norm
+
+• Sublayer 1: masked self-attention over generated tokens
+• Sublayer 2: cross-attention over encoder output E (absent in decoderonly models)
+• Sublayer 3: feed-forward
+• After the last block: linear layer to vocabulary size + softmax
+
+Masked multi-head self-attention
+
+• Same multi-head attention as in the
+encoder, plus a causal mask
+• Position i attends to positions ≤ i:
+the model sees only the tokens
+generated so far
+• Applied in every head, every layer
+• Training uses teacher forcing: the
+full target sequence (shifted right) is
+fed at once; the mask guarantees
+position i cannot use token i+1
+
+7 · Transformer Decoder Architecture
+
+causal weights = [ 1.000
+0.000]
+[ 0.330
+0.000]
+[ 0.401
+0.401]
+
+0.000
+0.670
+0.198
+
+upper triangle = 0: no information
+from the future
+
+Example. With 10 allowed pairs out of
+16 (n = 4), n(n+1)/2 = 10 of 16 score
+cells are used; the rest are masked.
+
+Cross-attention layer
+
+• Queries from the decoder (after
+masked self-attention); keys and
+values from the encoder output
+• Gives every generated token access to
+the whole source
+• Mask: only the encoder's padding
+mask
+• Own projection matrices W_Q, W_K,
+W_V, W_O: another 4d^2 parameters
+per decoder layer
+• At inference the encoder K, V are
+computed once and cached
+
+7 · Transformer Decoder Architecture
+
+def cross_attention(y, enc_out,
+enc_pad_mask):
+q = y @ Wq
+# (n_dec, d)
+from the decoder
+k = enc_out @ Wk
+# (n_enc, d)
+from the encoder
+v = enc_out @ Wv
+return multi_head(q, k, v,
+enc_pad_mask) @ Wo
+
+Decoder-only models (GPT, Llama) have no
+cross-attention: their decoder layer is just
+masked self-attention + FFN.
+
+Feed-forward network (in the decoder block)
+
+• Identical in form to the encoder
+FFN: two linear layers with an
+activation, applied per position
+• Original: ReLU, d_ff = 4d; modern
+decoders: SwiGLU with hidden size
+about 8d/3
+• Runs after attention has gathered
+context; stores knowledge (keyvalue memory view)
+• Dominates parameters and, at short
+sequence lengths, FLOPs
+
+Component
+
+7 · Transformer Decoder Architecture
+
+Original decoder layer (d
+= 512)
+
+masked selfattention
+
+1,048,576 (4 d^2)
+
+cross-attention
+
+1,048,576
+
+FFN (2 x d x 4d)
+
+2,097,152
+
+layer total
+
+4,194,304 (~4.19M)
+
+Decoder-only layer = attention + FFN =
+3.15M at d = 512.
+
+Residual connections and layer normalization (decoder)
+
+• Every sublayer (masked selfattention, cross-attention, FFN) has
+its own residual connection and
+normalisation
+• The residual stream carries the
+token's representation; each sublayer
+adds to it
+• Original: post-LN; GPT-2 and later:
+pre-LN (LN before each sublayer, plus
+a final LN)
+• Modern LLMs: RMSNorm instead of
+LayerNorm (section 9)
+
+7 · Transformer Decoder Architecture
+
+Post-LN (original)
+
+Pre-LN (GPT-2, Llama)
+
+Attention
+
+y = LN( x + Attn(x) )
+
+LayerNorm
+
+norm AFTER the add
+
+Add
+
+LayerNorm
+
+needs LR warm-up;
+harder to train deep
+
+y = x + Attn( LN(x) )
+identity path untouched
+
+Attention
+
+stable gradients;
+final LN before output
+
+Add (with x)
+
+Post-LN vs Pre-LN placement
+
+Add & Norm in the decoder
+
+7 · Transformer Decoder Architecture
+
+Position in block
+
+Operation
+
+Result
+
+after masked self-attention
+
+LN(x + MaskedMHSA(x))
+
+after cross-attention
+
+LN(y1 + CrossAttn(y1, E))
+
+after FFN
+
+LN(y2 + FFN(y2))
+
+z (output of block)
+
+• Three Add & Norm steps in a
+decoder layer (two in an encoder
+layer)
+• Same shapes throughout: (n, d)
+• Dropout (p = 0.1) before each add in
+the original model
+
+Pre-LN equivalent: x = x +
+MaskedMHSA(LN(x)); x = x +
+CrossAttn(LN(x), E); x = x + FFN(LN(x)).
+Only the position of LN changes.
+
+Causal masking
+
+• Added to the scores before the
+softmax: exp(-inf) = 0, so blocked
+weights are exactly 0
+• A lower-triangular pattern;
+computed once and broadcast over
+batch and heads
+• Implementation: boolean mask +
+masked_fill(-inf) , or fused in the
+attention kernel ( is_causal=True )
+
+7 · Transformer Decoder Architecture
+
+mask = np.tril(np.ones((n, n),
+bool))
+# True where allowed
+scores = np.where(mask, scores,
+-1e9)
+# -inf stand-in
+weights =
+softmax(scores)
+# upper triangle becomes 0
+
+Example. Tested: for n = 3 the causal
+weight matrix has zeros above the
+diagonal and first row (1, 0, 0). It makes
+training parallel: all n next-token
+predictions from one pass.
+
+Stacking decoder layers and the generation loop
+• N identical decoder layers; the final
+hidden state goes through LN and a
+linear layer of size V + softmax to give
+next-token probabilities
+• Training: whole sequence in parallel
+(teacher forcing, causal mask)
+• Inference: sequential: predict a token,
+append it, repeat; the KV cache avoids
+recomputing earlier positions (section
+13)
+• Depths: 6 (original), 12 (GPT-2 small),
+32 (Llama-2 7B), 80 (70B), 96 (GPT-3)
+
+7 · Transformer Decoder Architecture
+
+tokens = prompt
+while not done:
+logits = model(tokens)[-1]
+# next-token scores from the last
+position
+next_id = sample(softmax(logits /
+T))
+# greedy / top-k / top-p
+tokens.append(next_id)
+# feed back in
+# with a KV cache: model(...) processes
+only the NEW token each step
+
+Decoder-only block (GPT / Llama style)
+x = x +
+MaskedSelfAttention(RMSNorm(x))
+pre-norm, causal, RoPE inside attention
+x = x +
+SwiGLU_FFN(RMSNorm(x))
+gated feed-forward
+# repeat N times, then: logits =
+Linear(RMSNorm(x))
+
+• No cross-attention, no encoder
+• Position via RoPE (no added position
+embeddings)
+• Pre-norm (RMSNorm), SwiGLU FFN,
+GQA attention
+
+7 · Transformer Decoder Architecture
+
+Component GPT-2 (2019)
+
+Llama-style
+(2023+)
+
+norm
+
+LayerNorm
+(pre)
+
+RMSNorm (pre)
+
+position
+
+learned
+absolute
+
+RoPE
+
+FFN
+
+GELU, 4d
+
+SwiGLU, ~8d/3
+
+attention
+
+MHA
+
+GQA
+
+bias terms yes
+
+none
+
+Section 7: key takeaways
+
+• Decoder block: masked selfattention, cross-attention, FFN,
+each with Add & Norm
+• Causal mask: -inf above the
+diagonal; exact zeros after softmax;
+parallel training
+• Cross-attention reads the encoder
+output (absent in decoder-only)
+
+7 · Transformer Decoder Architecture
+
+• Training: teacher forcing, one pass;
+inference: autoregressive loop + KV
+cache
+• Modern decoder: pre-RMSNorm,
+RoPE, SwiGLU, GQA
+• Output head: linear to V + softmax
+
+IN THIS SECTION
+
+Position-Wise Feed-Forward Network (FFN)
+
+Two-Layer Feed-Forward Network
+ReLU
+GELU
+SwiGLU
+GEGLU
+Gated Feed-Forward Networks
+Intermediate Dimensions and Expansion Ratio
+
+Feed-Forward Networks &
+Activation Functions
+The per-token network that holds most of the model's parameters.
+
+Position-wise feed-forward network (FFN)
+
+• A small MLP applied to each token's
+vector separately and identically
+(same weights at every position)
+• Attention mixes across positions; the
+FFN transforms within each position
+• Equivalent to a 1x1 convolution over
+the sequence
+• Holds about 2/3 of a block's
+parameters and, in the key-valuememory view, much of the model's
+stored knowledge
+
+8 · Feed-Forward Networks & Activation Functions
+
+d = 512
+
+hidden
+4d = 2048
+
+output
+d = 512
+
+params = 2 x d x 4d = 8 d^2
+(2/3 of a block's weights)
+
+activation: ReLU / GELU / SwiGLU
+
+d to 4d to d
+
+Without the FFN, stacking attention
+layers would only produce repeated
+weighted averages: the FFN adds the
+non-linear feature processing.
+
+Two-layer feed-forward network
+
+• Original: ReLU, d = 512, d_ff = 2048
+• Per-token cost: 2 x (d x d_ff)
+multiply-adds x 2 = 4 d d_ff FLOPs;
+per sequence 16 n d^2 for d_ff = 4d
+• Parameters: 2 d d_ff (+ biases)
+
+8 · Feed-Forward Networks & Activation Functions
+
+Original (d = 512, d_ff =
+2048)
+
+Value
+
+W_1
+
+512 x 2048 =
+1,048,576
+
+W_2
+
+2048 x 512 =
+1,048,576
+
+total weights
+
+2,097,152
+
+vs attention (4 d^2)
+
+1,048,576
+
+The FFN has twice the parameters of the
+attention sublayer when d_ff = 4d.
+
+ReLU
+
+• Used in the original Transformer FFN
+• Cheap; sparse activations (half of
+units are zero on average)
+• Problem: dead units (negative
+inputs give zero gradient), a sharp
+kink at 0
+• Replaced by smoother activations in
+BERT/GPT
+
+8 · Feed-Forward Networks & Activation Functions
+
+ReLU(x)
+
+ReLU
+GELU
+SiLU / Swish
+
+ReLU, GELU and SiLU
+
+GELU
+
+• Gaussian error linear unit: multiply
+x by the probability that a standard
+normal is below x (a smooth,
+stochastic-gate view)
+• Smooth, non-monotonic dip below
+zero for small negative inputs
+• Used in BERT, GPT-2, GPT-3; tanh
+approximation used for speed
+
+8 · Feed-Forward Networks & Activation Functions
+
+ReLU
+
+0.000 0.000 0.000 1.000 2.000
+
+GELU
+
+-0.046 -0.159 0.000 0.841 1.954
+
+SiLU
+(Swish)
+
+-0.238 -0.269 0.000 0.731 1.762
+
+Example. GELU(1) = 1 x Phi(1) = 0.841;
+GELU(-1) = -0.159: a small negative
+output rather than zero.
+
+SwiGLU
+
+8 · Feed-Forward Networks & Activation Functions
+
+SiLU
+
+x W_gate
+
+W_down
+
+x W_up
+
+FFN(x) = ( SiLU(x W_gate) * (x W_up) ) W_down with hidden size about 8d/3 to keep parameters equal
+A gated feed-forward layer with a Swish gate
+
+• SiLU / Swish: x * sigmoid(x); the gate multiplies a second linear
+projection element-wise
+• Three matrices instead of two; hidden size reduced to about 8d/3
+to keep parameters equal
+• Used in PaLM, Llama, Mistral, Qwen, Gemma-style models
+
+Example. x = [1, -1]: gate input xW_g = [0.5, 1.5], SiLU = [0.311, 1.226]; up
+projection xW_u = [2, 0]; product = [0.622, 0.000] (second unit shut by a
+zero up-projection).
+
+GEGLU
+
+• Same gated structure as SwiGLU
+with GELU as the gate activation
+• Proposed with other GLU variants in
+Shazeer (2020): ReGLU, GEGLU,
+SwiGLU beat plain ReLU/GELU FFNs
+at equal parameters
+• Used in T5 v1.1, some Gemmafamily models (verify)
+
+8 · Feed-Forward Networks & Activation Functions
+
+Variant
+
+Gate activation
+FFN(x)
+g(.)
+
+GLU
+
+sigmoid
+
+(sigmoid(xW) * xV)
+
+ReGLU ReLU
+
+(ReLU(xW) * xV)
+
+GEGLU GELU
+
+(GELU(xW) * xV)
+
+SwiGLU SiLU / Swish
+
+(SiLU(xW) * xV) W2
+
+Choice among GEGLU and SwiGLU is a
+small empirical difference; SwiGLU is the
+common default.
+
+Gated feed-forward networks
+
+• A gate learned per feature decides
+how much of a candidate signal
+passes: g(xW) * (xV)
+• Multiplicative interactions give richer
+functions than a single non-linearity
+at the same cost
+• Empirically lower loss for the same
+parameters and compute (Shazeer
+2020; confirmed in large models)
+• Cost: three weight matrices; hidden
+size adjusted
+
+8 · Feed-Forward Networks & Activation Functions
+
+Standard
+FFN
+
+Gated FFN
+
+matrices
+
+W1 (d x
+d_ff), W2
+
+W_gate, W_up (d
+x d_h), W_down
+
+activation
+
+phi(xW1)
+
+g(xW_gate) *
+(xW_up)
+
+hidden size
+
+~8d/3 (e.g.
+11,008 for d =
+4,096)
+
+parameters
+
+8 d^2
+
+3 x d x 8d/3 = 8
+d^2
+
+quality at
+equal size
+
+baseline
+
+better
+
+Intermediate dimensions and expansion ratio
+FFN
+type
+
+Intermediate
+
+Ratio
+
+Original /
+512 /
+BERT-base / 768 /
+GPT-2
+768
+
+ReLU /
+GELU
+
+2048 /
+
+Llama-2 7B
+
+4096
+
+SwiGLU 11008
+
+2.69 (=
+rounded)
+
+Llama-2
+70B
+
+8192
+
+SwiGLU 28672
+
+3.5
+
+Mixtral
+expert
+
+4096
+
+SwiGLU 14336
+
+3.5
+
+Model
+
+8 · Feed-Forward Networks & Activation Functions
+
+• Expansion ratio = d_ff / d; 4 is the classic
+choice
+• Larger ratio: more capacity per layer, more
+FLOPs and memory
+• Rounded to hardware-friendly multiples (e.g.
+of 256)
+• In MoE models each expert is an FFN; ratio
+and expert count set total vs active
+parameters (section 12)
+
+Example. SwiGLU keeps parameters equal: 3 x 4096
+x 11008 = 135,266,304 vs standard 2 x 4096 x
+16384 = 134,217,728.
+
+Activation comparison
+
+8 · Feed-Forward Networks & Activation Functions
+
+ReLU
+GELU
+SiLU / Swish
+
+Shapes of ReLU, GELU and SiLU
+
+Activation
+
+Smooth?
+
+Negative inputs
+
+Used in
+
+ReLU
+
+no
+
+zero
+
+original Transformer
+
+GELU
+
+yes
+
+small negative dip
+
+BERT, GPT-2/3
+
+SiLU / Swish
+
+yes
+
+small negative dip
+
+gate in SwiGLU
+
+SwiGLU / GEGLU
+
+yes (gated)
+
+learned gate
+
+Llama, PaLM, T5 v1.1
+
+FFN as key-value memory
+• View W_1's columns as keys (patterns in
+the residual stream) and W_2's rows as
+values (what to write when a key fires)
+• The activation selects which memories
+are active: a sparse content-addressable
+store
+• Interpretability work (Geva et al., 2021)
+finds FFN units that fire on specific
+concepts or n-gram patterns and
+promote particular next tokens
+• Explains why FFN width scales
+knowledge capacity and why MoE (more
+FFN capacity, sparse use) works
+
+8 · Feed-Forward Networks & Activation Functions
+
+Component
+
+Role
+
+attention
+
+moves information between
+positions
+
+FFN keys (W_1) detect features in the current
+token's vector
+activation /
+gate
+
+which features are on
+
+FFN values
+(W_2)
+
+write the response back into the
+stream
+
+An interpretation, not a proof: useful intuition
+for editing and probing studies.
+
+Section 8: key takeaways
+
+8 · Feed-Forward Networks & Activation Functions
+
+• FFN: per-token two-layer MLP, d >
+• SwiGLU: (SiLU(xW_g) * xW_u) W_d;
+d_ff > d, ~2/3 of block parameters
+three matrices, hidden ~8d/3, same
+8d^2 parameters
+• ReLU (original) > GELU (BERT/GPT) >
+gated (SwiGLU/GEGLU)
+• Gated FFNs give better quality at
+equal size
+• GELU(x) = x Phi(x); SiLU(x) = x
+sigmoid(x)
+• Expansion ratio 4 (classic) or
+~2.7-3.5 (gated)
+
+IN THIS SECTION
+
+Residual / Skip Connections
+
+Normalization & Residual
+Mechanisms
+
+Layer Normalization
+RMSNorm
+Pre-Normalization
+Post-Normalization
+Dropout
+Gradient Flow and Training Stability (conceptual)
+
+The plumbing that makes deep Transformers trainable.
+
+Residual / skip connections
+
+9 · Normalization & Residual Mechanisms
+
+layer outputs are added to the stream, never replace it: x := x + f(norm(x))
+
+residual stream x (n x d)
+
+Attn
+
+FFN
+
+Attn
+
+FFN
+
+The residual stream accumulates layer updates
+
+• The identity term I gives gradients a direct path to every
+earlier layer
+• Layers learn increments; the stream carries information
+forward unchanged unless a layer edits it
+Example. If each of 12 layers scaled the gradient by 0.5 without skips: 0.5^12 = 0.00024 (vanished). With skips the identity path keeps
+a factor of 1.0.
+
+Layer normalization
+
+• Statistics computed per token over its
+d features
+• Learned gain gamma and bias beta
+(2d parameters)
+• Makes activations scale-invariant:
+stabilises training and allows larger
+learning rates
+• Works for any batch size and
+sequence length
+
+9 · Normalization & Residual Mechanisms
+
+Example. x = [2, 4, 6, 8]: mu = 5, sigma^2
+= 5; LN(x) = [-1.342, -0.447, 0.447, 1.342]:
+mean 0, std 1.
+Norm type
+
+Statistics over
+
+BatchNorm batch (and positions) per feature
+LayerNorm features of one token
+GroupNorm groups of features
+
+RMSNorm
+
+• Drops the mean subtraction and the
+bias: only re-scales by the root mean
+square
+• Argument (Zhang & Sennrich, 2019):
+re-scaling invariance does the useful
+work; re-centering adds cost with little
+benefit
+• Cheaper (fewer operations and
+parameters); used in Llama, Mistral,
+Gemma, T5
+
+9 · Normalization & Residual Mechanisms
+
+Example. x = [2, 4, 6, 8]: RMS =
+sqrt((4+16+36+64)/4) = sqrt(30) = 5.477;
+RMSNorm(x) = [0.365, 0.730, 1.095, 1.461]
+(not mean-centred; LayerNorm gave
+[-1.342, -0.447, 0.447, 1.342]).
+def rmsnorm(x, gamma, eps=1e-6):
+return gamma * x /
+np.sqrt((x**2).mean(-1, keepdims=True)
++ eps)
+
+Pre-normalization
+
+9 · Normalization & Residual Mechanisms
+
+Post-LN (original)
+
+Pre-LN (GPT-2, Llama)
+
+Attention
+
+y = LN( x + Attn(x) )
+
+LayerNorm
+
+norm AFTER the add
+
+Add
+
+LayerNorm
+
+needs LR warm-up;
+harder to train deep
+
+y = x + Attn( LN(x) )
+identity path untouched
+
+Attention
+
+stable gradients;
+final LN before output
+
+Add (with x)
+
+Pre-LN keeps the residual path clean
+
+• Norm applied to the sublayer input; the residual stream itself is never
+normalised
+• Gradients reach early layers through the identity path: stable without
+long warm-up
+• Needs a final norm before the output head; used by GPT-2, GPT-3,
+Llama and nearly all modern LLMs
+• Downside: the stream's magnitude grows with depth (later layers
+contribute relatively less)
+
+Post-normalization
+
+• Original Transformer and BERT
+• Normalises the stream after every
+sublayer: bounded activations
+• Gradients must pass through the
+norm at every layer: deep post-LN
+models are fragile and need warmup and careful initialisation
+• Can reach slightly better final quality
+when training succeeds
+
+9 · Normalization & Residual Mechanisms
+
+Post-LN
+
+Pre-LN
+
+formula
+
+LN(x + F(x))
+
+x + F(LN(x))
+
+training
+stability
+
+needs warm-up,
+fragile when
+deep
+
+stable
+
+gradient
+path
+
+through norms
+
+identity path
+
+final norm not needed
+
+needed
+
+used by
+
+GPT-2/3,
+Llama, most
+LLMs
+
+original, BERT
+
+Fixes for post-LN depth: DeepNorm (scaled
+residuals), Admin initialisation (verify).
+
+Dropout (as a regulariser in Transformers)
+• Where: embeddings + positions, each
+sublayer output (before the residual add),
+and optionally the attention weights
+• Rate: 0.1 in the original, BERT and GPT-2;
+0 in many large recent LLMs trained for
+under one epoch
+• Inverted dropout: scale kept units by 1/
+(1-p) so the expected activation is
+unchanged; disabled at inference
+• Related regularisers: attention dropout,
+stochastic depth / LayerDrop, label
+smoothing (0.1 in the original)
+
+9 · Normalization & Residual Mechanisms
+
+Setting
+
+Dropout
+
+small data, many epochs (BERT finetuning)
+
+0.1
+
+large pre-training, single epoch
+
+0 - 0.1
+
+fine-tuning small datasets
+
+0.1 - 0.3
+
+Dropout fights overfitting; when data far
+exceeds the model's capacity to memorise,
+it is often unnecessary.
+
+Gradient flow and training stability (conceptual)
+
+9 · Normalization & Residual Mechanisms
+
+Problem
+
+Technique
+
+vanishing gradients
+in deep stacks
+
+residual connections, pre-LN
+
+exploding
+activations / loss
+spikes
+
+normalisation, gradient clipping
+(norm 1.0), lower LR
+
+early instability
+
+learning-rate warm-up, small init
+(std ~0.02), scaled residual init
+
+softmax saturation
+
+scale by 1/sqrt(d_k), QK-norm
+
+• Why Transformers train so deep: identity
+paths + normalisation + warm-up
+• Training recipe matters as much as
+architecture: learning-rate schedule (warmup then cosine/inverse sqrt)
+• Original LR schedule: lr = d^(-0.5)
+min(step^(-0.5), step x warmup^(-1.5)),
+warm-up 4000 steps
+
+attention logit
+growth
+
+QK-norm, logit soft-capping
+(verify)
+
+Conceptual overview: concrete values depend on
+model and data.
+
+numerical range
+
+bf16, fp32 for softmax / norm /
+loss
+
+optimiser noise
+
+AdamW with tuned betas, weight
+decay
+
+LayerNorm vs RMSNorm vs batch norm: summary
+
+9 · Normalization & Residual Mechanisms
+
+BatchNorm
+
+LayerNorm
+
+RMSNorm
+
+Statistics over
+
+batch
+
+features of a token
+
+features of a token
+
+Subtract mean?
+
+yes
+
+yes
+
+no
+
+Learned params
+
+gamma, beta
+
+gamma, beta
+
+gamma only
+
+Variable-length sequences
+
+poor
+
+good
+
+good
+
+Cost
+
+needs batch stats
+
+mean + variance
+
+cheapest
+
+Used in Transformers
+
+rare
+
+original, BERT, GPT-2
+
+Llama, Mistral, T5
+
+Per-layer speed-ups of RMSNorm are reported at roughly 7-64% depending on model
+(verify).
+
+Section 9: key takeaways
+
+9 · Normalization & Residual Mechanisms
+
+• Residuals: x + F(x); gradient has an
+• Dropout 0.1 classic, often 0 in huge
+identity path
+LLMs
+• LayerNorm per token (mean 0, std
+• Stability toolkit: residuals, norms,
+1); RMSNorm only rescales: cheaper
+warm-up, clipping, small init, bf16/
+fp32 mix
+• Pre-LN (x + F(LN(x))) is stable; postLN needs warm-up
+• Conceptually: keep activations
+bounded and gradients flowing
+
+IN THIS SECTION
+
+Padding Mask
+
+Causal Mask
+Look-Ahead Mask
+Cross-Attention Mask
+Attention Mask Matrix
+Masked Attention Score Calculation
+
+Attention Masking
+
+Controlling who may attend to whom.
+
+Padding mask
+
+10 · Attention Masking
+
+Padding mask (last token is padding)
+
+Causal (look-ahead) mask
+
+masked
+
+masked masked masked
+
+masked
+
+masked
+
+masked
+
+Combined = causal AND padding
+
+masked
+
+masked
+
+masked
+
+masked masked
+
+masked masked masked
+
+masked masked
+
+allowed = 1 (green), blocked = grey: score := -inf > weight 0 after softmax
+Padding, causal and combined masks (4 tokens, last is padding)
+
+• Batches contain sequences of different lengths; shorter ones
+are padded with a <pad> token
+• The padding mask blocks attention to pad positions (keys):
+they carry no information
+
+• Shape (B, 1, 1, n_keys), broadcast over heads and queries
+• Padded query rows are ignored later in the loss (or give
+meaningless outputs)
+• Different from the causal mask: depends on the data, not
+the position
+
+Causal mask
+causal mask (1 = allowed) = [
+
+10 · Attention Masking
+
+• Lower-triangular matrix: query i may
+attend to keys j ≤ i
+• Fixed for a given length; built once
+• Allowed cells: n(n+1)/2 = 10 of 16 for n =
+
+• Prevents information leakage from the
+future in autoregressive training and
+generation
+• Without it the model could copy the
+next token from the input and learn
+nothing
+• Decoder-only models apply it in every
+layer
+• Fused kernels use an is_causal flag
+instead of materialising the matrix
+Causal = geometry (position j > i); padding
+= data (token is pad).
+
+Look-ahead mask
+
+• Look-ahead mask is the name used
+in the original paper and TensorFlow
+tutorials for the causal mask: it
+stops the decoder from looking
+ahead at future target tokens
+• Applied in the decoder's masked
+self-attention only; the encoder and
+cross-attention do not use it
+• Combined with the target-side
+padding mask (logical AND)
+
+10 · Attention Masking
+
+Decoder phase
+
+Mask used
+
+training (teacher look-ahead (causal) +
+forcing)
+target padding
+generation
+
+causal implicit (only past
+tokens exist) + KV cache
+
+Some texts distinguish 'lookahead' (tutorials) from 'causal' (GPT-style);
+the matrix is identical.
+
+Cross-attention mask
+
+• In cross-attention, queries come from
+the decoder and keys from the
+encoder: the mask is (n_dec x n_enc)
+• No causal structure: every decoder
+position may see the whole source
+• Only the encoder padding mask
+applies: padded source positions are
+blocked for all queries
+• Other uses: restrict a text query to
+image regions, or to a document span
+
+10 · Attention Masking
+
+# source sentence lengths 4 and 3 ->
+encoder padding (last col of row 2 is
+pad)
+enc_pad = [[1, 1, 1, 1],
+[1, 1, 1, 0]]
+# cross mask (per sample) = enc_pad
+broadcast over decoder queries
+cross_mask = enc_pad[:, None,
+None, :]
+# (B, 1, 1, n_enc)
+
+The decoder's own padding is handled in its
+self-attention mask, not here.
+
+Attention mask matrix
+
+10 · Attention Masking
+
+Representation
+
+Form
+
+How it is used
+
+Boolean
+
+True / False (allowed / blocked)
+
+scores.masked_fill(~mask, -inf)
+
+Additive
+
+0 where allowed, large negative scores + mask (also carries ALiBi-style
+where blocked
+biases)
+
+0/1 tensor (Hugging Face
+attention_mask )
+
+1 = attend, 0 = ignore
+
+converted to additive internally
+
+Key padding mask (PyTorch)
+
+True = ignore
+
+opposite meaning: read the docs
+
+# shapes broadcast to scores (B, h, n_q,
+n_k)
+pad
+: (B, 1, 1, n_k)
+# per-sample
+key padding
+causal : (1, 1, n_q, n_k)
+# same for all samples
+mask
+= pad & causal
+# combine with logical AND
+
+• Use a finite large negative (-1e9, or the
+dtype min) rather than true -inf to avoid
+NaN when a row is fully masked
+• A row with all keys masked gives uniform
+or NaN weights: avoid by always allowing
+at least one key (e.g. the token itself)
+
+Masked attention score calculation (worked example)
+scores for one query: [1.0, 2.0, 0.5, 3.0]
+key 4 is padding -> mask = [1, 1, 1, 0]
+masked scores: [1.0, 2.0, 0.5, -1e9]
+softmax WITHOUT mask: [0.085, 0.232, 0.052,
+0.631]
+softmax WITH mask
+: [0.231, 0.629, 0.140,
+0.000]
+
+10 · Attention Masking
+
+• Without the mask the padded key would
+take 63% of the attention (it has the
+highest score!)
+• With the mask its weight is exactly 0; the
+other weights renormalise to sum to 1
+• Mechanism: exp(-1e9) = 0 in floating point
+• Same mechanism for causal masks: blocked
+pairs get 0
+Example. Tested: padded-key weight = 0.0e+00;
+remaining weights sum to 1.0.
+
+Masking happens before softmax, so the
+remaining weights still sum to 1.
+
+Combining masks in practice
+causal AND padding = [
+
+10 · Attention Masking
+
+• Decoder self-attention mask =
+causal AND target padding
+• Encoder self-attention: source
+padding only
+• Cross-attention: source padding only
+
+Attention
+
+Mask
+
+encoder self
+
+source padding
+
+decoder
+masked self
+
+causal + target padding
+
+cross
+
+source padding
+
+decoder-only
+self
+
+causal + padding (leftpadded batches)
+
+Generation with batches: pad on the
+left so the last real token is aligned; with
+right padding the next-token position
+differs per sample.
+
+Section 10: key takeaways
+
+10 · Attention Masking
+
+• Padding mask: block pad keys (data- • Mask matrix: boolean or additive (dependent)
+inf); broadcast to (B, h, n_q, n_k)
+• Causal / look-ahead mask: lower
+• Applied before softmax; blocked
+triangle; blocks the future
+weights exactly 0; rest renormalise
+• Cross-attention mask: source
+• Combine with AND; avoid fully
+padding only; rectangular
+masked rows
+
+IN THIS SECTION
+
+Encoder-Only Transformers (BERT)
+
+Decoder-Only Transformers (GPT)
+Encoder–Decoder Transformers (T5)
+Bidirectional vs Autoregressive Attention
+Architectural Differences and Use Cases
+
+Transformer Architecture
+Variants
+Three ways to use the same blocks.
+
+Encoder-only Transformers (BERT)
+
+11 · Transformer Architecture Variants
+
+Encoder-only
+
+Encoder-decoder
+
+Decoder-only
+
+BERT, RoBERTa
+
+T5, BART, original
+
+GPT, Llama, Mistral
+
+encoder
+
+decoder
+
+bidirectional
+
+input: bidirectional, output: causal
+
+causal (left to right)
+
+task: fill masked tokens,
+classify, embed
+
+task: translate, summarise,
+text-to-text
+
+task: generate text,
+chat, code, reasoning
+
+Encoder-only: bidirectional attention
+
+• Input: [CLS] A [SEP] B [SEP]; embeddings = token + segment +
+learned position
+• MLM: mask 15% of tokens: 80% [MASK], 10% random token,
+10% unchanged; predict the originals
+• NSP (original BERT): is B the next sentence? (RoBERTa drops it)
+• Fine-tuning: classification head on [CLS]; token heads for NER;
+span heads for QA
+
+• BERT-base 12 x 768 x 12 heads, ~109M; BERT-large 24 x 1024 x
+16, 340M
+• Descendants: RoBERTa (more data, no NSP), ALBERT (shared
+layers), DistilBERT (distillation), DeBERTa (disentangled
+attention), ELECTRA (replaced-token detection)
+• Modern: ModernBERT-style updates with RoPE, GLU, long
+context (verify)
+
+Decoder-only Transformers (GPT)
+
+• Causal self-attention only;
+objective: next-token prediction on
+every position
+• Scaling laws: loss falls predictably
+with parameters, data and compute;
+emergent abilities and in-context
+learning at scale
+• Prompting unifies tasks: instruction
++ examples + question as one prefix
+• Post-training: SFT, preference tuning
+(RLHF/DPO), tool use
+
+11 · Transformer Architecture Variants
+
+Model
+
+Layers d
+
+Heads
+
+Params
+
+GPT-2
+small
+
+768
+
+124M
+
+GPT-3
+
+12288 96
+
+175B
+
+Llama-2
+
+4096
+
+32 (MHA) 6.74B
+
+Llama-2
+70B
+
+8192
+
+64 (GQA
+
+70B
+
+GPT-4-class models are not publicly
+documented; architecture details are not
+assumed here.
+
+Encoder-decoder Transformers (T5)
+• Encoder: bidirectional over the input;
+decoder: causal over the output + crossattention to the encoder
+• T5: text-to-text; span corruption pre-training;
+relative position biases; sizes 60M to 11B
+• BART: denoising autoencoder (shuffle,
+delete, infill) then reconstruct
+• Whisper: audio encoder + text decoder; mT5,
+Flan-T5: multilingual and instruction-tuned
+
+11 · Transformer Architecture Variants
+
+Strength
+
+Weakness
+
+separates understanding
+(encoder) from generation
+(decoder)
+
+two stacks: more
+complex, harder to scale
+
+encoder reads the full input
+once (bidirectionally)
+
+cross-attention adds
+parameters and compute
+
+good for translation,
+summarisation, speech
+
+decoder-only LLMs now
+match or beat it with
+scale + prompting
+
+BERT: masked language modelling
+input: The [MASK] sat on the [MASK] .
+predict: cat , mat (using left AND right context)
+
+GPT: causal language modelling
+input: The cat sat on
+predict: the (next token, left context only)
+
+T5: span corruption (text-to-text)
+input: The <X> on the <Y> . target: <X> cat sat <Y> mat
+encoder reads input; decoder generates the spans
+
+Pre-training objectives
+
+Bidirectional vs autoregressive attention
+
+11 · Transformer Architecture Variants
+
+Bidirectional (BERT)
+
+Autoregressive (GPT)
+
+Mask
+
+none (padding only)
+
+causal (lower triangle)
+
+Token sees
+
+left and right context
+
+left context only
+
+Objective
+
+masked language modelling
+
+next-token prediction
+
+Signal per sequence
+
+~15% of positions
+
+100% of positions
+
+Joint probability
+
+not a proper chain (pseudolikelihood)
+
+chain rule: p(x) = product of p(x_t |
+x_<t)
+
+Generation
+
+awkward (iterative infilling)
+
+natural (sample and append)
+
+Representation quality for a
+token
+
+richer (two-sided)
+
+one-sided, but fine at scale
+
+Inference
+
+one pass, full parallelism
+
+sequential decoding + KV cache
+
+Prefix-LM and fill-in-the-middle training mix both: bidirectional on a prefix, causal for generation.
+
+Architectural differences and use cases
+
+11 · Transformer Architecture Variants
+
+Encoder-only
+
+Encoder-decoder
+
+Decoder-only
+
+Blocks
+
+encoder
+
+encoder + decoder
+
+decoder (no cross-attn)
+
+Attention
+
+bidirectional
+
+bi + causal + cross
+
+causal
+
+Positions
+(typical)
+
+learned absolute
+
+relative bias
+
+RoPE
+
+Typical size
+
+100M - 1B
+
+60M - 13B
+
+1B - 1T+
+
+Best for
+
+classification, NER,
+embeddings, reranking,
+extractive QA
+
+translation, summarisation,
+speech, structured seq2seq
+
+chat, code, reasoning,
+general-purpose LLMs
+
+Weakness
+
+cannot generate
+
+complexity at scale
+
+needs KV cache; onesided context
+
+Examples
+
+BERT, RoBERTa, DeBERTa
+
+T5, BART, Whisper
+
+GPT, Llama, Mistral,
+Qwen
+
+Choosing an architecture
+1. Need text generation or a general
+assistant? decoder-only
+2. Classify, tag or embed text cheaply
+(search, reranking)? encoder-only
+3. Clear input-to-output mapping with a
+separate source (translation, speech,
+summarisation) and moderate scale?
+encoder-decoder (or a decoder-only
+LLM with a prompt)
+4. Very long inputs? add sliding-window /
+sparse attention, RoPE scaling
+5. Cost at scale? GQA, MoE, quantisation
+
+11 · Transformer Architecture Variants
+
+In practice: decoder-only LLMs for
+generation and broad tasks, encoder
+models for embeddings and ranking
+inside retrieval systems, encoder-decoder
+where a strong seq2seq inductive bias
+helps.
+Task
+
+Pick
+
+semantic search embedding
+
+encoder-only
+
+chat assistant
+
+decoder-only
+
+speech to text
+
+encoder-decoder
+
+code completion
+
+decoder-only
+
+Section 11: key takeaways
+
+• Encoder-only (BERT): bidirectional,
+MLM, understanding and
+embeddings
+• Decoder-only (GPT): causal, nexttoken, generation; dominant for
+LLMs
+• Encoder-decoder (T5): bidirectional
+encoder + causal decoder + crossattention
+
+11 · Transformer Architecture Variants
+
+• Bidirectional gives richer context;
+autoregressive gives generation and
+100% training signal
+• Differences: mask, objective,
+positions, size, use cases
+• Choose by task; most new LLMs are
+decoder-only
+
+IN THIS SECTION
+
+Multi-Query Attention (MQA)
+
+Grouped-Query Attention (GQA)
+Mixture of Experts (MoE)
+Expert Routing and Gating
+Sparse MoE
+Shared vs Separate Experts
+Long-Context Attention Approaches
+Sliding Window Attention
+
+Modern Transformer
+Architectures
+Changes that make big models cheaper to run and longer to read.
+
+Multi-query attention (MQA)
+
+12 · Modern Transformer Architectures
+
+MHA: 8 Q heads, 8 KV heads
+
+GQA: 8 Q heads, 2 KV heads
+
+KV1
+
+KV2
+
+KV3
+
+KV4
+
+KV5
+
+KV6
+
+KV7
+
+KV8
+
+KV cache: 8/8 of MHA
+
+KV1
+
+MQA: 8 Q heads, 1 KV head
+
+KV2
+
+KV cache: 2/8 of MHA
+
+KV1
+
+KV cache: 1/8 of MHA
+
+MHA, GQA and MQA differ in how many key-value heads exist
+
+• MQA (Shazeer 2019): all query heads share one key head and
+one value head
+• KV cache shrinks by a factor of h; decoding becomes much
+faster because less memory is read per token
+• Cost: some quality loss and training instability; used in PaLM,
+Falcon, StarCoder
+
+Example. Llama-2-7B shape (32 layers, 32 heads, d_head 128, fp16):
+MHA cache = 524,288 B = 0.50 MB/token; MQA (1 KV head) = 16,384
+B = 0.0156 MB/token (32x smaller).
+
+Grouped-query attention (GQA)
+
+• GQA (Ainslie et al., 2023): query
+heads are split into g groups; each
+group shares one KV head
+• Interpolates: g = h is MHA, g = 1 is
+MQA; typical g = 8 KV heads
+• Near-MHA quality with near-MQA
+speed; models can be uptrained
+from MHA checkpoints by meanpooling KV heads
+• Used in Llama-2 70B, Llama 3,
+Mistral, Qwen, Gemma
+
+12 · Modern Transformer Architectures
+
+Example. Tested: a GQA layer (4 query
+heads, 2 KV heads) gives exactly the
+same output as an MHA layer whose K
+and V heads are copies of those 2
+shared heads.
+# query head i uses KV head i //
+(h_q // h_kv)
+g = i // (h_q // h_kv)
+out_i = attention(Q[:, i], K[:, g],
+V[:, g])
+
+Parameters: W_K and W_V shrink to d x
+(h_kv d_k) instead of d x d.
+
+KV cache savings from MQA and GQA
+
+12 · Modern Transformer Architectures
+
+Model shape (fp16)
+
+KV heads
+
+Bytes / token
+
+4,096-token sequence
+
+7B-style, MHA (32 layers, 32 heads)
+
+524,288
+
+2.00 GB
+
+7B-style, GQA-8
+
+131,072
+
+0.50 GB
+
+7B-style, MQA
+
+16,384
+
+0.062 GB
+
+70B-style, MHA (80 layers, 64 heads)
+
+2,621,440
+
+10.00 GB
+
+70B-style, GQA-8 (Llama-2 70B)
+
+327,680
+
+1.25 GB
+
+• Smaller cache = more concurrent
+sequences and longer contexts on
+the same GPU
+• Memory-bound decoding speeds up
+in proportion
+
+Mixture of experts (MoE)
+
+12 · Modern Transformer Architectures
+
+Expert 1
+FFN
+0.73
+
+token x
+
+Router
+softmax over
+experts
+
+0.27
+
+Expert 2
+FFN
+
+weighted sum
+
+Expert 3
+FFN
+
+Expert 4
+FFN
+top-2 of 4 experts chosen (gates 0.73 and 0.27): only 2 of 4 expert FFNs execute for this token
+A router sends each token to a few expert FFNs
+
+• Replace the single FFN of a block by E expert FFNs plus a small
+router; each token is processed by only the top-k experts (k = 1-2,
+sometimes more)
+• Total parameters grow with E; active parameters per token stay
+close to a dense model
+• Attention layers stay dense and shared
+
+Example. Mixtral-style (d = 4096, expert hidden 14336, 32 layers, 8
+experts, top-2): total about 46.7B parameters, active per token about
+12.9B.
+
+Expert routing and gating (worked example)
+
+• Router = one linear layer d x E giving
+a logit per expert
+• Top-k selection, then renormalise
+the selected gates (or keep the fullsoftmax values)
+• Output = gate-weighted sum of the
+chosen experts' outputs
+
+12 · Modern Transformer Architectures
+
+Example. Router logits [2.0, 1.0, 0.5,
+-1.0]. Softmax over all four: [0.609,
+0.224, 0.136, 0.030]. Top-2 = experts 1
+and 2; renormalised gates = [0.731,
+0.269]. Output = 0.731 E1(x) + 0.269
+E2(x).
+Auxiliary loss. Load-balancing loss
+(Switch Transformer): alpha x E x sum f_i
+P_i. Fractions f = (0.4, 0.3, 0.2, 0.1),
+mean router probabilities P = (0.35, 0.30,
+0.20, 0.15): E sum f P = 1.14 versus 1.00
+for perfectly uniform use.
+
+Sparse MoE
+• Sparse because only k of E experts run per
+token: compute scales with active,
+capacity with total parameters
+• Token-choice routing: each token picks
+experts (Switch Transformer k = 1, Mixtral
+k = 2); expert-choice: each expert picks
+tokens (balanced by construction)
+• Challenges: load imbalance (hot experts),
+capacity limits / dropped tokens, router
+instability (z-loss), all-to-all
+communication across devices, larger
+memory footprint (all experts must be
+stored)
+
+12 · Modern Transformer Architectures
+
+Dense
+
+parameters used per all
+token
+
+Sparse MoE
+
+k of E experts (+
+attention)
+
+quality per FLOP
+
+baseline better
+
+memory
+
+total params (larger)
+
+training complexity
+
+simple
+
+load balancing,
+parallelism
+
+inference
+
+simple
+
+routing + expert
+parallelism
+
+Examples: Switch Transformer, GShard, Mixtral
+8x7B, DeepSeek-MoE/V2/V3, Qwen-MoE (verify
+details).
+
+Shared vs separate experts
+
+• Separate (routed) experts: only used
+when selected; they specialise
+• Shared experts: always active for
+every token; capture common
+knowledge so routed experts need
+not duplicate it
+• DeepSeekMoE: many fine-grained
+routed experts + a few shared experts;
+improves specialisation and reduces
+redundancy (verify)
+• Output = shared experts' sum + gated
+sum over selected routed experts
+
+12 · Modern Transformer Architectures
+
+Routed only Shared + routed
+(Mixtral)
+(DeepSeekMoE)
+
+experts per
+layer
+
+8, top-2
+
+many small (e.g.
+64+), top-k plus
+shared
+
+common
+knowledge
+
+duplicated
+across
+experts
+
+held by shared
+experts
+
+specialisation coarse
+
+finer
+
+active cost
+
+k + shared
+
+k experts
+
+Long-context attention approaches
+
+12 · Modern Transformer Architectures
+
+Sliding window (w = 4)
+
+Window + global tokens
+
+Block / strided sparse
+
+42 of 144 pairs
+
+50 of 144 pairs
+
+35 of 144 pairs
+
+Local, global and sparse patterns reduce the quadratic cost
+
+Approach
+
+Idea
+
+Note
+
+Sliding window / local
+
+attend to the last w tokens
+
+O(n w); Mistral
+
+Global + local / sparse
+
+few hub tokens + patterns
+
+Longformer, BigBird
+
+Position scaling for RoPE
+
+interpolate / rescale frequencies, then fine-tune
+
+extends context 4-32x (verify)
+
+Efficient kernels
+
+FlashAttention: exact, less memory traffic
+
+makes 32k-128k practical
+
+Memory / retrieval
+
+compress or retrieve past content
+
+RAG, compressive memory
+
+Distributed attention
+
+split the sequence across GPUs (ring attention)
+
+million-token training (verify)
+
+Hybrid
+
+interleave local and global layers, or add state-space layers
+
+Gemma-style, Jamba (verify)
+
+Sliding window attention in decoder LLMs
+
+• Mistral 7B: window w = 4,096 with a
+rolling buffer KV cache: position i is
+stored at slot i mod w, overwriting
+the oldest entry
+• Cache size is fixed (w tokens per
+layer) no matter how long the
+sequence
+• Cost per token O(w) instead of O(n)
+• Stacked layers extend reach: after L
+layers, information from about L x w
+tokens back can propagate
+
+12 · Modern Transformer Architectures
+
+Example. 32 layers x 4,096 window:
+theoretical reach about 131,072 tokens.
+KV cache with GQA-8, fp16: 131,072 B/
+token x 4,096 = 0.50 GB per sequence,
+constant for any length.
+Reach is theoretical: precision of recall
+decays with distance. Some models
+interleave local and global attention
+layers (e.g. every 6th layer full) to keep
+exact long-range access (verify).
+
+A modern decoder recipe
+
+12 · Modern Transformer Architectures
+
+Component
+
+Original (2017)
+
+Norm
+
+post-LN LayerNorm pre-RMSNorm
+
+stability, cost
+
+Position
+
+sinusoidal
+
+RoPE
+
+relative, extendable
+
+FFN
+
+ReLU, 4d
+
+SwiGLU, ~8d/3
+
+quality
+
+Attention
+
+MHA
+
+GQA (+ sliding window in some)
+
+KV cache size
+
+Biases
+
+yes
+
+none
+
+simplicity, stability
+
+Embeddings
+
+tied
+
+often untied
+
+capacity
+
+Capacity scaling dense
+
+dense or sparse MoE
+
+quality per FLOP
+
+Kernel
+
+FlashAttention
+
+memory and speed
+
+naive attention
+
+Modern LLM (2023+)
+
+Why
+
+Section 12: key takeaways
+
+12 · Modern Transformer Architectures
+
+• MQA: one KV head; GQA: g KV
+• Sparse MoE: more capacity per
+heads shared by groups; both shrink
+FLOP; costs memory,
+the KV cache (tested: GQA = MHA
+communication, balancing
+with shared heads)
+• Shared + fine-grained routed
+• MoE: E expert FFNs + router; top-k
+experts reduce redundancy
+active; total >> active parameters
+• Long context: sliding window,
+• Routing: softmax over expert logits,
+global/sparse, RoPE scaling,
+top-k, renormalise; load-balancing
+FlashAttention, hybrids
+loss
+
+IN THIS SECTION
+
+Computational Complexity of Attention
+
+Memory Complexity of Attention
+Quadratic Complexity of Standard Self-Attention
+KV Cache Architecture
+FlashAttention
+Attention Memory Optimization
+Efficient Attention Mechanisms
+GPU Parallelization Basics
+
+Transformer Optimization &
+Efficiency
+Where the time and memory go, and how kernels and caches fix it.
+
+Computational complexity of attention
+
+• QK^T: n x n x d multiply-adds = 2
+n^2 d FLOPs; softmax(.)V: another 2
+n^2 d
+• Projections (Q, K, V, O): 4 matrices
+of d^2 per token = 8 n d^2
+• FFN with d_ff = 4d: 16 n d^2
+
+13 · Transformer Optimization & Efficiency
+
+n (d =
+4096)
+
+attention GFLOPs / relative to n =
+layer
+1024
+
+1,024
+
+4,096
+
+275
+
+16x (16)
+
+32,768
+
+17,592
+
+1,024x
+
+Multiply-add counted as 2 FLOPs; per
+sequence, per layer, forward pass.
+
+Memory complexity of attention
+
+• Score matrix S = QK^T has n x n
+entries per head: O(n^2 h) memory
+if materialised (and again for the
+softmax output)
+• Training also keeps these for the
+backward pass unless recomputed
+• Q, K, V and outputs are only O(n d)
+• At long n the score matrix, not the
+weights, can dominate GPU memory
+
+13 · Transformer Optimization & Efficiency
+
+score matrix (32 heads, fp16, one
+layer, one sequence)
+
+1,024
+
+0.062 GB
+
+4,096
+
+1.0 GB
+
+32,768 64 GB
+
+Example. n = 32,768: 32,768^2 x 32 x 2
+B = 64 GB for the scores of a single
+layer: impossible to store, which is why
+fused kernels never materialise it.
+
+Quadratic complexity of standard self-attention
+score matrix n x n x 32 heads x 2 bytes (log-scaled bars)
+
+13 · Transformer Optimization & Efficiency
+
+64 GB
+
+1 GB
+
+0.0625 GB
+
+n = 1,024
+
+n = 4,096
+
+n = 32,768
+
+Doubling the length quadruples the score matrix
+
+• Every token attends to every token: n^2 pairs; 4x longer text = 16x
+score memory and attention FLOPs
+• Attention FLOPs 4 n^2 d equal projection + FFN FLOPs 24 n d^2 at
+n = 6d: for d = 4096 that is about 24,576 tokens: below that the
+linear parts dominate; above it attention dominates
+
+• Why long context is hard: both FLOPs and memory grow
+quadratically
+• Mitigations: exact but IO-efficient kernels (FlashAttention), locality
+(sliding window), sparsity, KV compression, hierarchical retrieval
+• Note: for typical chat lengths (≤ 4k) the dense parts and weight
+loading cost more than the n^2 term
+
+KV cache architecture
+
+Prefill
+prompt tokens in parallel
+
+13 · Transformer Optimization & Efficiency
+
+Cache K, V
+per layer, per KV head
+
+step 1
+1 new token
+
+step 2
+1 new token
+
+step 3
+1 new token
+
+step 4
+1 new token
+
+each decode step: compute q, k, v for ONE token; append k, v; attend over all cached keys
+saves recomputation: cost per new token ~ O(n) instead of O(n^2)
+price: memory = 2 x layers x kv_heads x d_head x n x bytes per sequence
+
+Prefill fills the cache; each decode step appends one entry per layer
+
+• Cache per layer: K and V of shape (batch, kv_heads,
+n_so_far, d_head)
+• Decode step: compute q, k, v for the new token; append k,
+v; attend over the full cache
+• Cost per new token: O(n d) attention + O(d^2) projections,
+instead of recomputing all n tokens (O(n^2 d))
+
+Example. Tested: decoding 6 tokens one by one with a growing K/
+V cache gives exactly the same last-token output as full causal
+attention over the 6 tokens.
+Queries are not cached (each is used once). Encoder-decoder models
+also cache the cross-attention K, V of the encoder output.
+
+KV cache memory and serving
+
+Example. Llama-2-7B-style (MHA): 0.5 MB/
+token. A batch of 16 sequences x 4,096
+tokens = 65,536 tokens = 32 GB of cache
+(more than the 13.5 GB of fp16 weights!).
+With GQA-8: 8 GB.
+
+13 · Transformer Optimization & Efficiency
+
+• Cache grows with batch x length: it
+limits concurrency
+• PagedAttention (vLLM): store the cache
+in fixed-size blocks to avoid
+fragmentation; share prefixes across
+requests
+• Quantise the cache (int8/fp8) to halve
+memory (verify quality impact)
+• Evict or window old entries (sliding
+window, attention sinks)
+• Prefix caching: reuse the cache of a
+shared system prompt
+
+FlashAttention
+
+13 · Transformer Optimization & Efficiency
+
+Standard: S and P (n x n) written to HBM
+
+Flash: tiles in SRAM, online softmax
+
+Q K^T
+
+softmax
+
+PV
+
+write S
+
+read S, write P
+
+read P
+
+tile
+running max m
+running sum l
+partial output O
+
+HBM traffic ~ n^2
+memory O(n^2)
+
+exact same result, memory O(n)
+tested: blockwise == standard attention
+
+Tiles in fast SRAM and an online softmax avoid writing the n x n matrix to HBM
+
+• IO-aware exact attention (Dao et al., 2022): same result as
+standard attention, but computed in tiles that fit in on-chip
+SRAM
+• Never stores S or P in HBM: memory O(n); far fewer slowmemory reads/writes
+• Online softmax keeps a running max m and sum l per row and
+rescales partial outputs
+
+• Typical gains: 2-4x faster, enabling 8-64k contexts (verify
+numbers); backward pass recomputes tiles
+• FlashAttention-2/3 improve parallelism and use newer hardware
+features (verify)
+• Tested: blockwise computation equals standard attention to
+numerical precision
+
+FlashAttention: the online softmax trick
+
+• Process K, V in blocks; keep for each
+query row the running max m, running
+denominator l and unnormalised output
+• When a new block raises the max, rescale
+old accumulators by e^(m - m')
+• At the end output = O / l: identical to full
+softmax
+
+13 · Transformer Optimization & Efficiency
+
+def flash(Q, K, V, B=2):
+O = np.zeros_like(Q); m =
+np.full(len(Q), -np.inf); l =
+np.zeros(len(Q))
+for j in range(0, len(K),
+B):
+# one K/V tile at
+a time
+S = Q @ K[j:j+B].T /
+np.sqrt(Q.shape[1])
+m_new = np.maximum(m, S.max(1));
+p = np.exp(S - m_new[:, None]); scale =
+np.exp(m - m_new)
+l = l * scale + p.sum(1); O = O *
+scale[:, None] + p @ V[j:j+B]; m = m_new
+return O / l[:, None]
+
+This NumPy version was tested against standard
+attention (equal). GPU kernels fuse it in SRAM.
+
+Attention memory optimization
+
+13 · Transformer Optimization & Efficiency
+
+Technique
+
+What it saves
+
+How
+
+FlashAttention
+
+O(n^2) score memory +
+HBM traffic
+
+tiling + online softmax (exact)
+
+Activation recomputation
+(checkpointing)
+
+training activations
+
+recompute forward in backward,
+~30% more compute
+
+MQA / GQA
+
+KV cache size
+
+fewer KV heads
+
+Sliding window
+
+KV cache and FLOPs
+
+bounded context per layer
+
+PagedAttention
+
+fragmentation, waste
+
+block-based KV allocation
+
+KV quantisation
+
+cache bytes
+
+int8 / fp8 keys and values
+
+Prefix caching
+
+repeat prefill work
+
+share cache across requests
+
+Mixed precision (bf16 + fp32
+softmax)
+
+memory, bandwidth
+
+lower-precision storage, highprecision accumulation
+
+Efficient attention mechanisms
+
+13 · Transformer Optimization & Efficiency
+
+Family
+
+Idea
+
+Complexity
+
+Trade-off
+
+Sparse / local
+
+limit which pairs are computed
+
+O(n w) .. O(n sqrt
+
+may miss long-range
+links
+
+Low-rank (Linformer)
+
+project K, V to a short length
+
+O(n k)
+
+approximation; fixed
+length
+
+Kernel / linear attention
+(Performer, linear Transformers)
+
+replace softmax by feature maps:
+attention becomes (phi(Q))(phi(K)^T
+
+O(n d^2)
+
+weaker quality, recall
+problems
+
+Hashing / clustering (Reformer,
+Routing)
+
+compare only similar tokens
+
+O(n log n)
+
+approximation,
+complexity
+
+Recurrent / state-space (RWKV,
+Mamba)
+
+fixed-size state, linear in n
+
+O(n)
+
+less exact recall; often
+hybridised
+
+IO-aware exact (FlashAttention)
+
+same math, better memory use
+
+O(n^2) FLOPs,
+O(n) memory
+
+none (exact)
+
+In practice exact attention + FlashAttention + GQA + windowing wins most benchmarks up to 100k+ tokens;
+approximations are used when n is extreme.
+
+GPU parallelization basics
+
+HBM (GPU memory)
+40-80 GB, ~1.5-3 TB/s
+
+13 · Transformer Optimization & Efficiency
+
+SM
+
+SM
+
+SM
+
+SM
+
+SM
+
+SM
+
+SM
+
+SM
+
+computes one tile with tensor cores
+
+SM
+
+SM
+
+SM
+
+SM
+
+arithmetic intensity = FLOPs / bytes
+
+matmul A (m x k) x B (k x n):
+split C into tiles; each thread block
+
+SRAM / shared memory
+~20 MB total, ~10x faster
+
+low intensity > memory-bound
+SM
+
+Registers + tensor cores
+
+SM
+
+SM
+
+(softmax, decode attention)
+
+SM
+
+high intensity > compute-bound (big matmuls)
+
+many streaming multiprocessors work in parallel
+Memory hierarchy and tile-based parallelism
+
+• GPUs excel at matrix multiplication: thousands of cores, tensor cores for
+fp16/bf16/fp8
+• Matmuls are split into tiles computed by many thread blocks in parallel
+• Arithmetic intensity (FLOPs per byte moved) decides whether an
+operation is compute-bound (large matmuls) or memory-bound (softmax,
+layer norm, decoding with batch 1)
+
+Parallelism
+
+Splits
+
+Used for
+
+Data
+
+batch across GPUs
+
+training throughput
+
+Tensor
+
+matrices (heads, FFN columns) across
+GPUs
+
+layers too big for one GPU
+
+Pipeline
+
+layers across GPUs
+
+very deep models
+
+Sequence /
+context
+
+tokens across GPUs
+
+long sequences (ring
+attention)
+
+Expert
+
+MoE experts across GPUs
+
+MoE models
+
+ZeRO / FSDP
+
+optimizer state, gradients, weights
+
+memory-efficient data
+parallel
+
+Why decoding is memory-bound: a worked estimate
+• Each decode step must read all weights
+and the KV cache from HBM for just one
+token per sequence
+• Upper bound on speed at batch 1:
+tokens/s ≈ memory bandwidth / bytes
+read per token
+• Batching amortises weight reads: more
+tokens per byte moved: throughput up,
+latency per user roughly flat until
+compute-bound
+
+13 · Transformer Optimization & Efficiency
+
+Example. 7B model in fp16 = 14 GB of
+weights; GPU bandwidth 2,000 GB/s: at most
+2,000 / 14 = 143 tokens/s for one sequence
+(illustrative; KV cache reads reduce it). Batch
+of 32 sequences: weights are read once for
+32 tokens: up to about 32x total throughput.
+Phase
+
+Bound by
+
+Optimise with
+
+prefill
+(prompt)
+
+compute
+
+FlashAttention,
+tensor cores
+
+decode
+(generation)
+
+memory
+bandwidth
+
+GQA, quantisation,
+batching, speculative
+decoding
+
+Efficiency toolbox at a glance
+
+13 · Transformer Optimization & Efficiency
+
+Problem
+
+Technique
+
+Section
+
+quadratic attention memory
+
+FlashAttention, tiling
+
+large KV cache
+
+GQA/MQA, paging, quantised or windowed cache 12, 13
+
+slow decoding
+
+KV cache, batching, quantisation, speculative
+decoding
+
+huge parameter count at fixed
+FLOPs
+
+sparse MoE
+
+long contexts
+
+sliding window, global tokens, RoPE scaling
+
+4, 5,
+
+training instability / depth
+
+pre-RMSNorm, residuals, warm-up
+
+model too large for one GPU
+
+tensor / pipeline / expert / data parallelism, ZeRO 13
+
+Section 13: key takeaways
+
+• Attention FLOPs 4 n^2 d and
+memory n^2 h: quadratic in
+sequence length
+• Attention dominates beyond n ≈ 6d;
+below that, projections and FFN do
+• KV cache turns decoding into O(n)
+per token; memory = 2 L h_kv
+d_head n B bytes (tested: cached =
+full)
+
+13 · Transformer Optimization & Efficiency
+
+• FlashAttention: exact, tiled, online
+softmax, O(n) memory
+• Cache and attention optimisations:
+GQA, paging, quantisation,
+windowing, prefix cache
+• GPU: tile-based matmuls; decode is
+memory-bound; parallelism: data,
+tensor, pipeline, sequence, expert
+
+IN THIS SECTION
+
+Hyper-parameters of well-known models
+
+A forward pass in shapes
+Formula sheet
+Quick revision
+
+Putting It Together
+
+One-page references for revision.
+
+Hyper-parameters of well-known models
+
+14 · Putting It Together
+
+Model
+
+Type
+
+Layers
+
+Heads
+
+FFN
+
+Norm / position
+
+Params
+
+Original Transformer
+(base)
+
+enc-dec
+
+6+6
+
+512
+
+2048 ReLU
+
+post-LN, sinusoidal
+
+63M
+
+BERT-base
+
+encoder
+
+768
+
+3072 GELU
+
+post-LN, learned
+
+109M
+
+GPT-2 small
+
+decoder
+
+768
+
+3072 GELU
+
+pre-LN, learned
+
+124M
+
+T5-base
+
+enc-dec
+
+12 +
+
+768
+
+3072 ReLU
+
+RMS-style pre-norm,
+relative bias
+
+220M
+
+Llama-2 7B
+
+decoder
+
+4096 32
+MHA
+
+11008
+SwiGLU
+
+pre-RMSNorm, RoPE
+
+6.74B
+
+Llama-2 70B
+
+decoder
+
+8192 64 (8
+KV)
+
+28672
+SwiGLU
+
+pre-RMSNorm, RoPE
+
+70B
+
+Mixtral 8x7B
+
+decoder
+MoE
+
+4096 32 (8
+KV)
+
+8 x 14336,
+top-2
+
+pre-RMSNorm, RoPE,
+window
+
+46.7B total /
+12.9B active
+
+Parameter counts for the first four rows and Llama-2 7B were computed from the shapes by the tested reference
+code; others are published figures (verify).
+
+A forward pass in shapes (decoder-only, B sequences of n tokens)
+
+14 · Putting It Together
+
+Step Operation
+
+Shape
+
+token ids
+
+(B, n)
+
+embedding lookup (+ position if absolute)
+
+(B, n, d)
+
+pre-norm
+
+(B, n, d)
+
+Q, K, V projections; split heads; RoPE on Q, K
+
+(B, h, n, d_k) and (B, h_kv, n,
+d_k)
+
+scores QK^T / sqrt(d_k) + causal mask
+
+(B, h, n, n)
+
+softmax; weights x V
+
+(B, h, n, d_k)
+
+concat heads; W_O; add to residual
+
+(B, n, d)
+
+pre-norm; gated FFN d > d_ff > d; add to residual
+
+(B, n, d)
+
+repeat steps 3-8 for L layers; final norm
+
+(B, n, d)
+
+linear to vocabulary + softmax (last position at
+inference)
+
+(B, n, V) or (B, V)
+
+Formula sheet (1/2)
+Concept
+
+14 · Putting It Together
+
+Formula
+
+Scaled dot-product attention
+Multi-head
+Causal mask
+Sinusoidal PE
+RoPE
+ALiBi
+LayerNorm
+RMSNorm
+Residual
+
+Formula sheet (2/2)
+Concept
+
+14 · Putting It Together
+
+Formula / rule
+
+FFN (standard)
+
+d_ff = 4d; params 8 d^2
+
+SwiGLU
+GELU / SiLU
+Parameters per layer
+Attention FLOPs
+
+hidden ~8d/3
+attention 4 d^2 + FFN 8 d^2 = 12 d^2 (decoder-only, MHA)
+score memory n^2 h
+
+KV cache per token
+MoE output
+Load balance loss
+Online softmax
+
+Quick revision: one-line answers (1/2)
+
+14 · Putting It Together
+
+Question
+
+Short answer
+
+What is a Transformer?
+
+A stack of attention + feed-forward blocks with residuals and normalisation; no
+recurrence.
+
+Why did it replace RNNs? Parallel training, O(1) path length between tokens, better scaling.
+Q, K, V?
+
+Query asks, key matches, value carries content; all projections of X.
+
+Why divide by sqrt(d_k)? Keeps dot-product variance at 1 so softmax does not saturate.
+Why multi-head?
+
+Several subspaces / relations attended in parallel; concat then W_O.
+
+Why positional
+encoding?
+
+Attention is permutation equivariant; order must be injected.
+
+RoPE vs ALiBi?
+
+RoPE rotates Q and K so scores depend on m - n; ALiBi subtracts a linear distance penalty.
+
+Pre-LN vs post-LN?
+
+Pre-LN keeps an identity residual path: stable; post-LN needs warm-up.
+
+Causal mask?
+
+-inf above the diagonal so position i cannot see the future.
+
+Cross-attention?
+
+Decoder queries attend to encoder keys and values.
+
+Quick revision: one-line answers (2/2)
+
+14 · Putting It Together
+
+Question
+
+Short answer
+
+BERT vs GPT vs T5?
+
+Bidirectional encoder (MLM) vs causal decoder (next token) vs encoder-decoder
+(span corruption, text-to-text).
+
+FFN role and size?
+
+Per-token MLP d > 4d > d; ~2/3 of parameters; stores features/knowledge.
+
+SwiGLU?
+
+(SiLU(xW_g) * xW_u) W_d: gated FFN with hidden ~8d/3.
+
+LayerNorm vs RMSNorm?
+
+RMSNorm only rescales (no mean, no bias): cheaper.
+
+MQA vs GQA?
+
+One KV head vs g KV heads shared by query groups; both shrink the KV cache.
+
+MoE?
+
+Many expert FFNs; router picks top-k per token; total >> active parameters.
+
+Why is attention quadratic? n x n score matrix: FLOPs 4 n^2 d and memory n^2 h.
+KV cache?
+
+Store past keys/values so each decode step computes only the new token.
+
+FlashAttention?
+
+Exact attention in SRAM tiles with online softmax: O(n) memory, less HBM traffic.
+
+Why is decoding memorybound?
+
+Every token step reads all weights and the KV cache for one token of work.

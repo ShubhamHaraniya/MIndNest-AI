@@ -1,0 +1,848 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------------------------------
+   Design tokens: "Mission control". Two ideas fused. From ClayCart: big rounded bento tiles, near-black
+   panels, lime and lavender, pill shapes, light-grey graph-paper canvas. From EduOrbit: the notebook,
+   the yellow highlighter and the orbit. Ink (near-black) is the action colour and lime is what sits
+   on it, so a primary button is a black pill with lime text. Lime marks what is selected or new.
+   Components never hard-code a colour or a shadow: they use the tokens and the .clay* classes below
+   (the class names are kept from the old "clay" look, so every screen follows without being touched).
+   ------------------------------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  --bg: #eef1fa;
+  --surface: #ffffff;
+  --surface-2: #f5f7fc;
+  --surface-3: #e3e8f5;
+  --border: rgba(16, 23, 49, 0.09);
+  --border-strong: rgba(16, 23, 49, 0.22);
+  --text: #101731;
+  --text-muted: #4f5675;
+  --text-faint: #6b7290;
+
+  --lime: #ffd25a;
+  --lime-d: #ffb800;
+  --lav: #bcc8ee;
+  --sun: #ffb800;
+  --mint: #2fd3a8;
+  --coral: #ff6a55;
+  --panel: #1f2f6b;
+
+  --primary: #1f2f6b;
+  --primary-hover: #16224f;
+  --primary-soft: rgba(188, 200, 238, 0.45);
+  --on-primary: #ffffff;
+  --brand: #1f2f6b;
+  --accent: #4a63d6;
+  --accent-soft: rgba(132, 151, 214, 0.28);
+
+  --success: #0c7a58;
+  --success-soft: rgba(47, 211, 168, 0.22);
+  --warning: #7d5a00;
+  --warning-soft: rgba(255, 224, 77, 0.5);
+  --danger: #c0372a;
+  --danger-soft: rgba(255, 106, 85, 0.17);
+  --info: #2f43a8;
+  --info-soft: rgba(132, 151, 214, 0.3);
+
+  --chart-1: #3d56c4;
+  --chart-2: #ff6a55;
+  --chart-3: #e0a000;
+  --chart-4: #1fb98f;
+  --chart-5: #8b8b99;
+  --chart-grid: rgba(16, 23, 49, 0.1);
+
+  /* Tinted tiles, for icon chips, stat tiles and category colour (the old clay-teal is lime now). */
+  --clay-teal-a: #eef1fb;
+  --clay-teal-b: #dfe5f7;
+  --clay-coral-a: #ffc9bf;
+  --clay-coral-b: #ff9d8c;
+  --clay-amber-a: #ffe9a8;
+  --clay-amber-b: #ffd25a;
+  --clay-sage-a: #bdf3e1;
+  --clay-sage-b: #7fe3c4;
+  --clay-sky-a: #d3dcf6;
+  --clay-sky-b: #aebcea;
+  --clay-rim: rgba(16, 23, 49, 0.06);
+
+  --clay-hi: rgba(255, 255, 255, 0.95);
+  --clay-shade: rgba(16, 23, 49, 0.12);
+  --clay-drop: rgba(16, 23, 49, 0.45);
+
+  --shadow-clay: 0 1px 0 rgba(16, 23, 49, 0.05), 0 16px 34px -26px rgba(16, 23, 49, 0.5);
+  --shadow-clay-sm: 0 1px 0 rgba(16, 23, 49, 0.05), 0 8px 18px -14px rgba(16, 23, 49, 0.45);
+  --shadow-clay-lg: 0 2px 0 rgba(16, 23, 49, 0.05), 0 34px 60px -30px rgba(16, 23, 49, 0.6);
+  --shadow-clay-inset: inset 0 1px 3px rgba(16, 23, 49, 0.1);
+  --shadow-clay-primary: 0 12px 22px -12px rgba(16, 23, 49, 0.7);
+  --shadow-clay-pressed: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+
+  --shadow-card: var(--shadow-clay);
+  --shadow-pop: var(--shadow-clay-lg);
+  --shadow-focus: 0 0 0 3px var(--surface), 0 0 0 6px rgba(74, 99, 214, 0.75);
+
+  --radius-card: 28px;
+  --radius-control: 999px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+  /* Inter for Latin text; the Noto families (self-hosted, imported in the root layout) carry Devanagari
+     and Gujarati, so Hindi and Gujarati never fall back to a mismatched system font. */
+  font-family: "Quicksand Local", "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", "Nirmala UI",
+    "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  line-height: 1.55;
+}
+
+/* Devanagari and Gujarati sit lower and need more line height than Latin. */
+html[lang="hi"] body,
+html[lang="gu"] body {
+  line-height: 1.75;
+}
+
+/* Headings and titles: a chunky, friendly grotesque that matches the soft shapes. Hindi and Gujarati
+   glyphs fall through to the Noto families automatically, so only Latin text changes face. */
+.font-display {
+  font-family: "Quicksand Local", "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable",
+    "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-optical-sizing: auto;
+}
+html[lang="hi"] .font-display,
+html[lang="gu"] .font-display {
+  font-family: "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", "Bricolage Grotesque Variable", sans-serif;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+
+.font-mono,
+code,
+kbd,
+pre {
+  font-family: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 3px;
+}
+
+/* ---- the surface system ------------------------------------------------------------------ */
+
+/* The canvas: light grey graph paper with two faint pools of lime and lavender light. Static. */
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(44rem 30rem at 4% 0%, rgba(255, 210, 90, 0.28), transparent 66%),
+    radial-gradient(40rem 30rem at 100% 8%, rgba(132, 151, 214, 0.34), transparent 68%),
+    linear-gradient(rgba(16, 23, 49, 0.04) 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg, rgba(16, 23, 49, 0.04) 1px, transparent 1px) 0 0 / 36px 36px,
+    var(--bg);
+}
+
+@layer components {
+  /* A bento tile: the standard surface for cards and panels. */
+  .clay {
+    background: var(--surface);
+    border: 1px solid var(--clay-rim);
+    box-shadow: var(--shadow-clay);
+  }
+  .clay-sm {
+    background: var(--surface);
+    border: 1px solid var(--clay-rim);
+    box-shadow: var(--shadow-clay-sm);
+  }
+  /* Menus, popovers, toasts: lifted higher. */
+  .clay-pop,
+  .clay-dialog {
+    background: var(--surface);
+    border: 1px solid var(--clay-rim);
+    box-shadow: var(--shadow-clay-lg);
+  }
+  .popover-panel {
+    background: var(--surface);
+  }
+  /* A nested row or chip inside a tile. */
+  .clay-flat {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  /* Inputs, search boxes, progress tracks, segmented controls: a soft grey well. */
+  .clay-inset {
+    background: #eef1fa;
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  /* The action colour: a black pill with lime text. Primary buttons, the user's chat bubble, the selected tab. */
+  .clay-primary {
+    background: var(--panel);
+    border: 1px solid #16224f;
+    box-shadow: var(--shadow-clay-primary);
+    color: var(--on-primary);
+  }
+  .clay-danger {
+    background: var(--coral);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 12px 22px -12px rgba(255, 106, 85, 0.8);
+    color: #101731;
+  }
+  /* Tinted tiles. The names stay from the old look; teal is lime now. */
+  .clay-teal {
+    background: var(--lime);
+  }
+  .clay-coral {
+    background: linear-gradient(150deg, var(--clay-coral-a), var(--clay-coral-b));
+  }
+  .clay-amber {
+    background: var(--sun);
+  }
+  .clay-sage {
+    background: linear-gradient(150deg, var(--clay-sage-a), var(--clay-sage-b));
+  }
+  .clay-sky {
+    background: var(--lav);
+  }
+  .clay-teal,
+  .clay-coral,
+  .clay-amber,
+  .clay-sage,
+  .clay-sky {
+    border: 1px solid var(--clay-rim);
+    box-shadow: none;
+    color: var(--text);
+  }
+  /* Anything that can be pressed: it lifts toward the pointer and squishes when pushed. */
+  .clay-press {
+    transition: transform 0.22s var(--spring), box-shadow 0.22s var(--ease), filter 0.2s var(--ease);
+  }
+  .clay-press:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  .clay-press:active {
+    transform: translateY(1px) scale(0.985);
+    filter: brightness(0.98);
+    transition-duration: 0.08s;
+  }
+  /* The dark panel (hub rail, dashboard hero): near-black with a faint glow in one corner. */
+  .panel-dark {
+    background: radial-gradient(120% 90% at 100% 0%, #3a4ea3 0%, var(--panel) 62%);
+    color: #fff;
+  }
+  /* The yellow highlighter, behind a word. */
+  .mark-lime {
+    background: linear-gradient(transparent 12%, var(--lime) 12% 92%, transparent 92%);
+    color: #101731;
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .mark-sun {
+    background: linear-gradient(transparent 12%, var(--sun) 12% 92%, transparent 92%);
+    color: #101731;
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
+/* Every card the app already draws as `rounded-card bg-surface` is a tile without touching each
+   screen. Opt out with .no-clay (for a card that sits inside another tile). */
+.rounded-card.bg-surface:not(.no-clay) {
+  background: var(--surface);
+  border-color: var(--clay-rim);
+  box-shadow: var(--shadow-clay);
+}
+.clay .rounded-card.bg-surface,
+.clay-pop .rounded-card.bg-surface,
+.rounded-card.bg-surface:not(.no-clay) .rounded-card.bg-surface {
+  background: var(--surface-2);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+/* Names kept from earlier looks so older screens keep working. */
+.bg-brand {
+  background: var(--primary);
+}
+.bg-brand-soft {
+  background: var(--primary-soft);
+}
+.bg-hero-mesh {
+  background-image: none;
+}
+/* Headline emphasis is the highlighter now, not a gradient. */
+.text-gradient {
+  background: linear-gradient(transparent 62%, var(--lime) 62% 94%, transparent 94%);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 0.08em;
+}
+.panel-dark .text-gradient,
+.on-dark .text-gradient {
+  background: linear-gradient(transparent 12%, var(--lime) 12% 92%, transparent 92%);
+  color: #101731;
+}
+.card-hover {
+  transition: box-shadow 0.25s var(--ease), transform 0.25s var(--spring);
+}
+.card-hover:hover {
+  box-shadow: var(--shadow-clay-lg);
+  transform: translateY(-3px);
+}
+.card-hover:active {
+  transform: translateY(0) scale(0.995);
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-3);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+/* Thin, quiet scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .clay-press:hover,
+  .clay-press:active,
+  .card-hover:hover,
+  .card-hover:active {
+    transform: none;
+  }
+}
+
+/* More contrast: soft shadows alone are not enough, so objects get a solid edge. */
+@media (prefers-contrast: more) {
+  .clay,
+  .clay-sm,
+  .clay-pop,
+  .clay-dialog,
+  .clay-flat,
+  .clay-inset,
+  .clay-teal,
+  .clay-coral,
+  .clay-amber,
+  .clay-sage,
+  .clay-sky {
+    border: 2px solid var(--text);
+  }
+  .clay-primary,
+  .clay-danger {
+    border: 2px solid var(--text);
+    color: #fff;
+  }
+}
+
+/* Windows high contrast: drop the painted surfaces and let system colours draw the edges. */
+@media (forced-colors: active) {
+  .clay,
+  .clay-sm,
+  .clay-pop,
+  .clay-dialog,
+  .clay-flat,
+  .clay-inset,
+  .clay-primary,
+  .clay-danger,
+  .clay-teal,
+  .clay-coral,
+  .clay-amber,
+  .clay-sage,
+  .clay-sky {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+}
+
+dialog::backdrop {
+  background: rgba(14, 14, 16, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Rendered Markdown inside chat answers. */
+.md-body {
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+html[lang="hi"] .md-body,
+html[lang="gu"] .md-body {
+  line-height: 1.85;
+}
+.md-body > :first-child {
+  margin-top: 0;
+}
+.md-body > :last-child {
+  margin-bottom: 0;
+}
+.md-body p,
+.md-body ul,
+.md-body ol,
+.md-body pre,
+.md-body blockquote {
+  margin: 0.8em 0;
+}
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4 {
+  font-family: "Inter Variable", "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", system-ui, sans-serif;
+  margin: 1.5em 0 0.45em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+html[lang="hi"] .md-body :is(h1, h2, h3, h4),
+html[lang="gu"] .md-body :is(h1, h2, h3, h4) {
+  font-family: "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", "Inter Variable", sans-serif;
+  letter-spacing: 0;
+}
+.md-body h1 {
+  font-size: 1.3rem;
+}
+.md-body h2 {
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.2em;
+}
+.md-body h3,
+.md-body h4 {
+  font-size: 1.02rem;
+}
+.md-body ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.md-body ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.md-body li {
+  margin: 0.25em 0;
+}
+.md-body li::marker {
+  color: var(--text-faint);
+}
+.md-body a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md-body blockquote {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 0.9em;
+  color: var(--text-muted);
+}
+.md-body hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.md-body code {
+  border-radius: 8px;
+  background: var(--surface-3);
+  padding: 0.1em 0.4em;
+  font-size: 0.86em;
+}
+.md-body pre {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #eef1fa;
+  padding: 0.95em 1.15em;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.md-body pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+.md-body .table-wrap {
+  margin: 0.9em 0;
+  overflow-x: auto;
+}
+.md-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+}
+.md-body th,
+.md-body td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.4em 0.75em 0.4em 0;
+  text-align: left;
+  vertical-align: top;
+}
+.md-body th {
+  border-bottom: 1px solid var(--border-strong);
+  font-weight: 600;
+}
+.md-body tr:last-child td {
+  border-bottom: 0;
+}
+/* Display maths scrolls sideways on a narrow screen instead of widening the page. */
+.md-body .katex-display {
+  margin: 0.9em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2em 0;
+}
+.md-body .katex {
+  font-size: 1.05em;
+}
+
+/* Devanagari and Gujarati have taller glyphs; the smallest label sizes are nudged up so they stay legible. */
+html[lang="hi"] .text-\[10px\],
+html[lang="gu"] .text-\[10px\] {
+  font-size: 11.5px;
+}
+html[lang="hi"] .text-\[11px\],
+html[lang="gu"] .text-\[11px\] {
+  font-size: 12px;
+}
+
+/* ---- orbits: decoration for the dark panels ---------------------------------------------------- */
+.orbits {
+  --o: var(--lime);
+  --cx: 72%;
+  --cy: 50%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  z-index: 0;
+}
+.orbits-lav { --o: var(--lav); }
+.orbits-sun { --o: var(--sun); }
+.orbits-mint { --o: var(--mint); }
+.orb-core {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: 17cqmin;
+  height: 17cqmin;
+  border-radius: 50%;
+  translate: calc(-50% + var(--px, 0) * 10px) calc(-50% + var(--py, 0) * 10px);
+  background: radial-gradient(circle at 32% 28%, #fff 0, var(--o) 34%, color-mix(in srgb, var(--o) 55%, #000) 100%);
+  box-shadow: 0 0 9cqmin color-mix(in srgb, var(--o) 55%, transparent), inset -1.4cqmin -1.4cqmin 3cqmin rgba(0, 0, 0, 0.3);
+  animation: breathe-core 6s ease-in-out infinite;
+}
+@keyframes breathe-core { 50% { scale: 1.05; } }
+.orb-ring {
+  --a: 30cqmin;
+  --b: 11cqmin;
+  --tilt: -24deg;
+  --t: 14s;
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: calc(var(--a) * 2);
+  height: calc(var(--b) * 2);
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--o) 38%, transparent);
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+  translate: calc(var(--px, 0) * var(--z, 16) * 1px) calc(var(--py, 0) * var(--z, 16) * 1px);
+}
+.orb-r1 { --a: 26cqmin; --b: 9cqmin; --t: 9s; --z: 12; }
+.orb-r2 { --a: 38cqmin; --b: 14cqmin; --t: 15s; --z: 20; border-style: dashed; border-color: color-mix(in srgb, var(--o) 28%, transparent); }
+.orb-r3 { --a: 52cqmin; --b: 20cqmin; --tilt: 18deg; --t: 22s; --z: 30; }
+.orb-r4 { --a: 70cqmin; --b: 27cqmin; --tilt: -8deg; --t: 31s; --z: 44; border-color: color-mix(in srgb, var(--o) 16%, transparent); }
+.orb-planet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.6cqmin;
+  height: 2.6cqmin;
+  margin: -1.3cqmin 0 0 -1.3cqmin;
+  border-radius: 50%;
+  background: var(--o);
+  box-shadow: 0 0 2.4cqmin var(--o);
+  animation: orb-x var(--t) ease-in-out infinite alternate, orb-y var(--t) ease-in-out infinite alternate;
+  animation-delay: 0s, calc(var(--t) / -2);
+}
+.orb-r2 .orb-planet { background: #fff; box-shadow: 0 0 2cqmin #fff; width: 1.8cqmin; height: 1.8cqmin; margin: -0.9cqmin 0 0 -0.9cqmin; animation-direction: alternate-reverse, alternate; }
+.orb-r3 .orb-planet { width: 3.6cqmin; height: 3.6cqmin; margin: -1.8cqmin 0 0 -1.8cqmin; background: var(--sun); box-shadow: 0 0 2.6cqmin var(--sun); }
+.orb-r4 .orb-planet { width: 1.6cqmin; height: 1.6cqmin; margin: -0.8cqmin 0 0 -0.8cqmin; }
+@keyframes orb-x { from { translate: calc(var(--a) * -1) 0; } to { translate: var(--a) 0; } }
+@keyframes orb-y { from { transform: translateY(calc(var(--b) * -1)); } to { transform: translateY(var(--b)); } }
+.orb-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0.5; animation: orb-twinkle 3.4s ease-in-out infinite; }
+.orb-star.s1 { left: 8%; top: 14%; }
+.orb-star.s2 { left: 26%; top: 78%; animation-delay: -1s; }
+.orb-star.s3 { left: 52%; top: 8%; animation-delay: -2s; }
+.orb-star.s4 { left: 88%; top: 82%; animation-delay: -0.5s; }
+.orb-star.s5 { left: 64%; top: 90%; animation-delay: -1.6s; }
+@keyframes orb-twinkle { 50% { opacity: 0.08; scale: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .orb-planet, .orb-core, .orb-star { animation: none !important; }
+}
+
+/* ---- the floating nav bar ------------------------------------------------------------------ */
+.hud-pill a .hud-label {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.4s var(--ease), opacity 0.25s;
+}
+.hud-pill a:hover .hud-label,
+.hud-pill a:focus-visible .hud-label,
+.hud-pill a[aria-current="page"] .hud-label {
+  max-width: 10rem;
+  opacity: 1;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+}
+.rise { animation: rise-in 0.55s var(--ease) both; }
+
+/* ---- landing page ---------------------------------------------------------------------------- */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes float-y { 50% { translate: 0 -12px; } }
+.float-a { animation: float-y 6s ease-in-out infinite; }
+.float-b { animation: float-y 7.5s ease-in-out -2s infinite; }
+.float-c { animation: float-y 9s ease-in-out -4s infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.caret::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: currentColor; animation: caret 1s steps(1) infinite; }
+@keyframes tour-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track, .float-a, .float-b, .float-c, .caret::after { animation: none !important; }
+}
+
+/* ---- landing & sign-in, in the look of the two references ------------------------------------- */
+@font-face {
+  font-family: "Caveat Local";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/caveat-latin-wght-normal.woff2") format("woff2-variations");
+}
+.font-hand { font-family: "Caveat Local", "Segoe Print", cursive; }
+/* the squeezed, heavy headline face: Bricolage Grotesque pulled narrow with its width axis */
+.font-cond { font-family: "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", system-ui, sans-serif; font-weight: 800; font-stretch: 78%; letter-spacing: -0.02em; line-height: 0.98; }
+html[lang="hi"] .font-cond, html[lang="gu"] .font-cond { font-family: "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", sans-serif; font-stretch: 100%; font-weight: 800; letter-spacing: 0; line-height: 1.12; }
+
+/* a sheet of ruled notebook paper with a red margin and two punch holes, written on by hand */
+.nb-sheet {
+  position: relative;
+  padding: 30px 24px 26px 84px;
+  border-radius: 4px 16px 16px 4px;
+  background:
+    linear-gradient(90deg, transparent 66px, #ff8a7a 66px 68px, transparent 68px),
+    repeating-linear-gradient(180deg, transparent 0 31px, #d9dcf2 31px 32px),
+    #fff;
+  box-shadow: 0 24px 48px -22px rgba(16, 23, 49, 0.35), 0 2px 0 rgba(16, 23, 49, 0.04);
+  color: #23318a;
+  font-family: "Caveat Local", "Segoe Print", cursive;
+  font-size: 25px;
+  line-height: 32px;
+  transform: rotate(-1.8deg);
+}
+.nb-sheet::before, .nb-sheet::after { content: ""; position: absolute; left: 22px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(16, 23, 49, 0.25); }
+.nb-sheet::before { top: 62px; }
+.nb-sheet::after { top: 172px; }
+.nb-sheet p { white-space: normal; }
+.nb-title { text-decoration: underline wavy #e5484d; text-decoration-thickness: 1px; text-underline-offset: 5px; font-weight: 700; }
+.nb-page { position: absolute; right: 22px; bottom: 8px; font-size: 20px; opacity: 0.55; }
+mark.hl {
+  color: inherit;
+  padding: 0 4px;
+  margin: 0 -4px;
+  background: linear-gradient(var(--sun), var(--sun)) no-repeat 0 78% / 0% 78%;
+  border-radius: 3px;
+  animation: hl-sweep 0.9s ease-out var(--d, 0.8s) forwards;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+@keyframes hl-sweep { to { background-size: 100% 78%; } }
+@media (prefers-reduced-motion: reduce) { mark.hl { animation: none; background-size: 100% 78%; } }
+
+/* dotted bar chart (the dark tile): lit dots rise from the bottom */
+.dots { display: flex; justify-content: space-between; }
+.dots span { display: flex; flex-direction: column-reverse; gap: 4px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #2a2a2f; }
+.dots i.on { background: #6f6a9e; }
+.dots .peak i.on { background: var(--lime); }
+/* hatched bar */
+.hatch { background: repeating-linear-gradient(135deg, #3a3a41 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px #34343a; }
+
+.cc-tabs button[aria-selected="true"] { background: var(--panel); color: #fff; }
+
+/* ---- landing + sign-in/up theme ("vc"): purple and yellow, Quicksand with Courgette script accents. Scoped to those pages only; the app keeps its own tokens. ---- */
+@font-face { font-family: "Quicksand Local"; font-weight: 300 700; font-style: normal; font-display: swap; src: url("./fonts/quicksand-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Courgette Local"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/courgette-latin-400-normal.woff2") format("woff2"); }
+
+.vc, :root {
+  --vc-ink: #101731;
+  --vc-text: #5b6179;
+  --vc-primary: #1f2f6b;
+  --vc-primary-d: #16224f;
+  --vc-lav: #dfe5f7;
+  --vc-lav2: #bcc8ee;
+  --vc-lav3: #8497d6;
+  --vc-soft: #f2f4fb;
+  --vc-sun: #ffb800;
+  --vc-sun2: #ffd25a;
+  --vc-line: #e1e5f2;
+  font-family: "Quicksand Local", "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", system-ui, sans-serif;
+  font-weight: 500;
+  color: var(--vc-ink);
+}
+.vc :is(h1, h2, h3) { font-weight: 700; letter-spacing: -0.02em; }
+.vc-script { font-family: "Courgette Local", "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", cursive; font-weight: 400; letter-spacing: 0; }
+html[lang="hi"] .vc-script, html[lang="gu"] .vc-script { font-family: "Noto Sans Devanagari Variable", "Noto Sans Gujarati Variable", sans-serif; font-weight: 700; }
+html[lang="hi"] .vc :is(h1, h2, h3), html[lang="gu"] .vc :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.3; }
+.vc a:focus-visible, .vc button:focus-visible, .vc input:focus-visible, .vc summary:focus-visible { outline: 2px solid var(--vc-primary); outline-offset: 3px; }
+/* language picker inside the pages that use this theme */
+.vc select { appearance: none; -webkit-appearance: none; background: transparent; box-shadow: none; border: 1.5px solid var(--vc-line); border-radius: 9999px; height: 40px; padding: 0 14px; font-weight: 700; font-size: 13.5px; color: var(--vc-ink); }
+.vc select:hover { border-color: var(--vc-lav3); }
+.vc label:has(> select) > svg { display: none; }
+.vc select option { font-weight: 500; }
+
+/* pencil cursor on these pages: the tip is the click point */
+.vc, .vc * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(2.4 29.6) rotate(-45)' stroke='%2314111f' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M0 0 L6.2 -3.3 L6.2 3.3 Z' fill='%23f3d9b1'/%3E%3Cpath d='M0 0 L2.1 -1.1 L2.1 1.1 Z' fill='%2314111f'/%3E%3Crect x='6.2' y='-3.3' width='21' height='6.6' fill='%23ffb800'/%3E%3Cpath d='M6.2 0 H27.2' stroke='%23e69f00' stroke-width='1' /%3E%3Crect x='27.2' y='-3.3' width='3' height='6.6' fill='%23cdbbff'/%3E%3Crect x='30.2' y='-3.3' width='3.6' height='6.6' rx='1.6' fill='%23ff8fb1'/%3E%3C/g%3E%3C/svg%3E") 3 29, auto; }
+.vc [disabled], .vc [aria-disabled="true"] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(2.4 29.6) rotate(-45)' stroke='%2314111f' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M0 0 L6.2 -3.3 L6.2 3.3 Z' fill='%23f3d9b1'/%3E%3Cpath d='M0 0 L2.1 -1.1 L2.1 1.1 Z' fill='%2314111f'/%3E%3Crect x='6.2' y='-3.3' width='21' height='6.6' fill='%23ffb800'/%3E%3Cpath d='M6.2 0 H27.2' stroke='%23e69f00' stroke-width='1' /%3E%3Crect x='27.2' y='-3.3' width='3' height='6.6' fill='%23cdbbff'/%3E%3Crect x='30.2' y='-3.3' width='3.6' height='6.6' rx='1.6' fill='%23ff8fb1'/%3E%3C/g%3E%3C/svg%3E") 3 29, not-allowed; }
+
+
+@keyframes vc-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-9px) rotate(var(--r, 0deg)); } }
+.vc-float { animation: vc-float 6s ease-in-out infinite; }
+@keyframes vc-twinkle { 0%, 100% { transform: scale(0.7) rotate(0); opacity: 0.55; } 50% { transform: scale(1.1) rotate(25deg); opacity: 1; } }
+.vc-twinkle { animation: vc-twinkle 3.2s ease-in-out infinite; }
+@keyframes vc-spin { to { transform: rotate(360deg); } }
+.vc-spin { animation: vc-spin 40s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .vc-float, .vc-twinkle, .vc-spin { animation: none; } }
+details.vc-faq > summary { list-style: none; }
+details.vc-faq > summary::-webkit-details-marker { display: none; }
+details.vc-faq[open] .vc-plus { transform: rotate(45deg); background: var(--vc-primary); color: #fff; }
+
+/* sign-in / sign-up form sizing. Roomy by default; it tightens on short laptop screens so the whole form fits without scrolling. */
+.vc-auth { --vc-h: 54px; --vc-gap: 18px; }
+.vc-auth h1 { margin: 0; font-size: 34px; line-height: 1.2; }
+.vc-auth h1 + p { margin: 6px 0 24px !important; font-size: 15px; }
+.vc-auth form { display: flex; flex-direction: column; gap: var(--vc-gap); }
+.vc-auth form > * { margin: 0 !important; }
+.vc-auth label { margin-bottom: 6px !important; font-size: 13.5px; }
+.vc-auth input:not([type="checkbox"]) { height: var(--vc-h); }
+.vc-auth button[type="submit"] { height: var(--vc-h); }
+.vc-auth form p, .vc-auth form div[class*="text-sm"] { font-size: 14px; }
+@media (min-width: 1024px) and (max-height: 820px) {
+  .vc-auth { --vc-h: 48px; --vc-gap: 13px; }
+  .vc-auth h1 { font-size: 30px; }
+  .vc-auth h1 + p { margin: 4px 0 18px !important; }
+}
+@media (min-width: 1024px) and (max-height: 700px) {
+  .vc-auth { --vc-h: 44px; --vc-gap: 10px; }
+  .vc-auth h1 { font-size: 27px; }
+  .vc-auth h1 + p { margin: 2px 0 12px !important; font-size: 14px; }
+  .vc-auth label { margin-bottom: 4px !important; }
+}
+
+/* logo mark: the badge turns slowly, the book page flips on hover or focus */
+/* logo: plays once on load (tile pops with a ripple, pages fly in and clap, a comet star lands with a burst), then idles gently */
+.vc-tile { transform-box: fill-box; transform-origin: center; animation: vc-pop 0.7s cubic-bezier(.2,1.5,.4,1) both; }
+.vc-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: vc-ring 0.9s 0.25s ease-out both; }
+.vc-bk { animation: vc-bob 3.6s 2.6s ease-in-out infinite; }
+.vc-lp, .vc-rp { transform-box: view-box; transform-origin: 60px 84px; }
+.vc-lp { animation: vc-fly-l 0.75s 0.4s cubic-bezier(.2,1.3,.4,1) both, vc-clap-l 0.8s 1.5s ease-in-out both, vc-lp 3.6s 2.6s ease-in-out infinite; }
+.vc-rp { animation: vc-fly-r 0.75s 0.55s cubic-bezier(.2,1.3,.4,1) both, vc-clap-r 0.8s 1.5s ease-in-out both, vc-rp 3.6s 2.6s ease-in-out infinite; }
+.vc-drop, .vc-ghost { transform-box: view-box; transform-origin: 60px 34px; }
+.vc-drop { animation: vc-fly 0.7s 0.85s cubic-bezier(.3,1.2,.5,1) both; }
+.vc-ghost { opacity: 0; }
+.vc-ghost1 { animation: vc-ghost 0.7s 0.9s cubic-bezier(.3,1.2,.5,1) both; }
+.vc-ghost2 { animation: vc-ghost 0.7s 0.96s cubic-bezier(.3,1.2,.5,1) both; }
+.vc-st { transform-box: fill-box; transform-origin: center; animation: vc-st 2.6s 2.2s ease-in-out infinite; }
+.vc-ray, .vc-spk { transform-box: view-box; transform-origin: 60px 34px; opacity: 0; }
+.vc-ray { animation: vc-ray 0.7s ease-out both; }
+.vc-spk { animation: vc-spk 0.8s ease-out both; }
+.vc-ltr { display: inline-block; animation: vc-ltr 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes vc-pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes vc-ring { 0% { opacity: 0.9; transform: scale(0.55); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes vc-fly-l { 0% { transform: translate(-52px, -14px) rotate(-38deg); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(0, 0) rotate(0); opacity: 1; } }
+@keyframes vc-fly-r { 0% { transform: translate(52px, -14px) rotate(38deg); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(0, 0) rotate(0); opacity: 1; } }
+@keyframes vc-clap-l { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-11deg); } 70% { transform: rotate(3deg); } }
+@keyframes vc-clap-r { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(11deg); } 70% { transform: rotate(-3deg); } }
+@keyframes vc-fly { 0% { transform: translate(70px, -48px) scale(0.15) rotate(-420deg); opacity: 0; } 20% { opacity: 1; } 55% { transform: translate(24px, -26px) scale(0.7) rotate(-200deg); } 82% { transform: translate(-2px, 4px) scale(1.4) rotate(-20deg); } 100% { transform: translate(0, 0) scale(1) rotate(0); opacity: 1; } }
+@keyframes vc-ghost { 0% { transform: translate(70px, -48px) scale(0.15) rotate(-420deg); opacity: 0; } 25% { opacity: 0.45; } 55% { transform: translate(24px, -26px) scale(0.7) rotate(-200deg); opacity: 0.4; } 85% { opacity: 0.25; } 100% { transform: translate(0, 0) scale(1) rotate(0); opacity: 0; } }
+@keyframes vc-ray { 0% { opacity: 0; transform: scale(0.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(2); } }
+@keyframes vc-spk { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes vc-ltr { 0% { opacity: 0; transform: translateY(70%) rotate(8deg); } 100% { opacity: 1; transform: none; } }
+@keyframes vc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes vc-lp { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-3deg); } }
+@keyframes vc-rp { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(3deg); } }
+@keyframes vc-st { 0%, 100% { transform: scale(0.85) rotate(0); } 50% { transform: scale(1.2) rotate(45deg); } }
+.vc-brand:hover .vc-st { animation-duration: 0.9s; }
+@media (prefers-reduced-motion: reduce) { .vc-tile, .vc-ring, .vc-bk, .vc-lp, .vc-rp, .vc-drop, .vc-ghost, .vc-st, .vc-ray, .vc-spk, .vc-ltr { animation: none; } .vc-ray, .vc-spk, .vc-ring, .vc-ghost { opacity: 0; } }
+
+/* ---- books (subjects shelf) */
+.book { container-type: inline-size; transform-origin: left center; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  .book-link:hover .book,
+  .book-link:focus-visible .book { transform: perspective(900px) rotateY(-16deg) translateY(-6px); }
+}

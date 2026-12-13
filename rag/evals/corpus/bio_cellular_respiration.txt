@@ -1,0 +1,23 @@
+Cellular Respiration: Study Notes
+
+Cellular respiration is the process by which cells break down glucose to release energy, which is stored as ATP. The overall equation is C6H12O6 + 6O2 -> 6CO2 + 6H2O + energy, roughly the reverse of photosynthesis. It takes place in nearly all living cells, partly in the cytoplasm and partly in the mitochondria.
+
+Glycolysis happens in the cytoplasm and does not need oxygen. One six-carbon glucose molecule is split into two three-carbon pyruvate molecules. Four ATP are produced but two are used up, so the net gain is 2 ATP and 2 NADH per glucose.
+
+In the link reaction, pyruvate enters the mitochondrial matrix and is converted into acetyl-CoA. One carbon is lost as CO2 for each pyruvate and one NADH is made. The link reaction therefore produces 2 NADH and 2 CO2 for each glucose.
+
+The Krebs cycle, or citric acid cycle, runs in the mitochondrial matrix. Acetyl-CoA combines with oxaloacetate to form citrate, a six-carbon compound. Each turn of the cycle produces 3 NADH, 1 FADH2 and 1 ATP and releases 2 CO2. Because one glucose gives two acetyl-CoA, the cycle turns twice for each glucose.
+
+The electron transport chain sits in the inner mitochondrial membrane, which is folded into cristae. NADH and FADH2 donate their electrons to the chain, and protons are pumped into the intermembrane space. The protons flow back through ATP synthase, which makes ATP in a process called oxidative phosphorylation. Oxygen is the final electron acceptor and combines with protons to form water.
+
+In total, aerobic respiration yields about 30 to 32 ATP per glucose, although older textbooks quote 36 or 38. Glycolysis contributes 2 ATP, the Krebs cycle 2 ATP, and the electron transport chain most of the rest, roughly 26 to 28 ATP.
+
+Without oxygen, cells use fermentation to keep glycolysis running. In animal cells pyruvate is reduced to lactate, which regenerates NAD+. In yeast, pyruvate is converted into ethanol and CO2. Fermentation yields only 2 ATP per glucose, because the later stages of respiration cannot run.
+
+The respiratory quotient (RQ) is the volume of CO2 produced divided by the volume of O2 consumed. It is 1.0 when carbohydrate is burned, about 0.7 for fats and about 0.8 to 0.9 for proteins. An RQ above 1.0 can indicate that fat is being made from carbohydrate.
+
+A mitochondrion has a smooth outer membrane and a folded inner membrane, and it is often called the powerhouse of the cell. Mitochondria contain their own circular DNA and ribosomes, divide independently of the cell, and are inherited through the mother in most animals. Their size is similar to a bacterium, usually 0.5 to 1 micrometre across, and this similarity is one piece of evidence for the endosymbiotic theory, which proposes that mitochondria descend from free-living bacteria that were engulfed by an ancestral cell more than a billion years ago.
+
+Phosphofructokinase is the key regulatory enzyme of glycolysis. It is inhibited by high levels of ATP and citrate and stimulated by ADP and AMP, so the cell burns glucose faster when its energy supply is low.
+
+In the brown fat of newborn mammals, a protein called thermogenin (UCP1) lets protons leak back across the inner mitochondrial membrane without passing through ATP synthase. The energy of the gradient is released as heat instead of being used to make ATP, which helps newborns stay warm.

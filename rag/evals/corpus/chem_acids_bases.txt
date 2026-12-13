@@ -1,0 +1,19 @@
+Acids, Bases and pH: Study Notes
+
+The Arrhenius definition says that an acid produces hydrogen ions (H+) in water and a base produces hydroxide ions (OH-). The Bronsted-Lowry definition is wider: an acid is a proton donor and a base is a proton acceptor. The Lewis definition is the widest: an acid accepts an electron pair and a base donates one.
+
+The pH scale measures acidity as pH = -log10 [H+], where [H+] is the hydrogen ion concentration in moles per litre. Pure water at 25 degrees Celsius has a pH of 7 and is neutral. Each step of one pH unit is a tenfold change in [H+], so a solution of pH 3 is a hundred times more acidic than one of pH 5.
+
+The ionic product of water, Kw, is the product [H+][OH-] and equals 1.0 x 10^-14 at 25 degrees Celsius. This is why pH + pOH = 14 at that temperature. Kw rises with temperature, so hot pure water has a pH below 7 although it is still neutral.
+
+Strong acids such as hydrochloric acid (HCl), nitric acid (HNO3) and sulfuric acid (H2SO4) ionise completely in water. Weak acids such as acetic acid ionise only partly, and their strength is given by the acid dissociation constant Ka. The larger the Ka, the stronger the acid, and pKa = -log10 Ka. Acetic acid has a pKa of 4.76.
+
+A buffer is a solution that resists changes of pH when small amounts of acid or base are added. It contains a weak acid and its conjugate base in comparable amounts. The Henderson-Hasselbalch equation gives its pH: pH = pKa + log10 ([A-] / [HA]). When the two concentrations are equal, the pH equals the pKa.
+
+Human blood is buffered mainly by the carbonic acid and bicarbonate pair and has a normal pH between 7.35 and 7.45. A blood pH below 7.35 is called acidosis and a pH above 7.45 is called alkalosis.
+
+In a titration, a solution of known concentration is added slowly to a measured volume of another until the equivalence point is reached, where the acid and base have reacted in exactly equal amounts. An indicator is chosen so that its colour changes near the equivalence point. Phenolphthalein changes colour between pH 8.2 and 10.0, and methyl orange changes between pH 3.1 and 4.4.
+
+A neutralisation reaction between an acid and a base gives a salt and water, for example HCl + NaOH -> NaCl + H2O. A strong acid with a strong base gives a neutral salt solution with a pH of 7, while a weak acid with a strong base gives a salt solution that is slightly basic.
+
+Antacid tablets contain bases such as magnesium hydroxide or calcium carbonate that neutralise excess hydrochloric acid in the stomach. The stomach contents normally have a pH of about 1.5 to 3.5.

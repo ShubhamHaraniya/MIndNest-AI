@@ -1,0 +1,23 @@
+Inflation and Money: Study Notes
+
+Inflation is a sustained rise in the general level of prices, which means that each unit of money buys fewer goods and services than before. It is measured as the percentage change in a price index. India publishes the Consumer Price Index (CPI), which follows the prices of the goods a typical household buys, and the Wholesale Price Index (WPI), which follows prices at the wholesale stage.
+
+A price index is built from a fixed basket of goods. CPI = (cost of the basket in the current year / cost of the same basket in the base year) x 100. The base year has an index value of 100, so an index of 125 means that prices are 25 percent higher than in the base year.
+
+Demand-pull inflation happens when total spending grows faster than the economy can produce, so too much money chases too few goods. Cost-push inflation happens when firms face higher costs, for example for oil, wages or imported raw materials, and pass them on in higher prices. Built-in inflation is the part that continues because workers and firms expect prices to keep rising.
+
+The quantity theory of money is written MV = PT, where M is the money supply, V the velocity of circulation, P the price level and T the volume of transactions. If V and T are steady, a faster growth of the money supply leads to a rise in prices.
+
+The Reserve Bank of India measures the money supply in four steps. M0 is reserve money, M1 is currency with the public plus demand deposits, M2 adds savings deposits with post offices, and M3, the broad money, is M1 plus the time deposits of banks.
+
+The RBI controls inflation with its monetary policy tools. Raising the repo rate, the rate at which it lends to banks, makes borrowing dearer and slows spending. Raising the cash reserve ratio (CRR) forces banks to keep more money with the RBI, which reduces what they can lend. Open market operations, in which the RBI sells government securities, also pull money out of the economy.
+
+Since 2016 the RBI has followed flexible inflation targeting, with a CPI target of 4 percent and a tolerance band of plus or minus 2 percentage points, so the acceptable range is 2 to 6 percent. The target is set by the government in consultation with the RBI and is reviewed every five years.
+
+The Phillips curve describes a short-run trade-off in which lower unemployment goes with higher inflation. The relationship broke down in the 1970s, when many economies suffered stagflation, a combination of high inflation and high unemployment, after oil price shocks.
+
+Hyperinflation is usually defined, following Phillip Cagan, as inflation of more than 50 percent per month. Hungary in 1946 holds the record, with prices doubling roughly every 15 hours at the worst point, and Zimbabwe suffered hyperinflation around 2008. Hyperinflation is almost always caused by a government printing money to pay its bills.
+
+The real interest rate is approximately the nominal interest rate minus the rate of inflation, which is the Fisher equation, r = i - pi. When inflation is higher than the interest on a deposit the real return is negative. A handy shortcut, the rule of 70, says that prices double in about 70 divided by the inflation rate in percent years.
+
+Deflation is a sustained fall in prices. It sounds welcome, but it makes debts heavier, because they must be repaid with money that is worth more, and it encourages people to postpone purchases, which can push the economy into a downward spiral.

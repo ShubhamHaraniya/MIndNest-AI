@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="356" viewBox="0 0 1200 356" role="img" aria-labelledby="t d">
+  <title id="t">How MindNest AI works</title>
+  <desc id="d">Four steps: upload your notes, MindNest reads and indexes them privately, you ask questions and get answers with clickable sources, then you practise with quizzes and plan your revision.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f0e6"/><stop offset="1" stop-color="#ebe2d3"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17a094"/><stop offset="1" stop-color="#0b625b"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf9"/><stop offset="1" stop-color="#f4ecdf"/></linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#6f5230" flood-opacity="0.2"/></filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#6f5230" flood-opacity="0.16"/></filter>
+  </defs>
+  <rect width="1200" height="356" rx="28" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="354.5" rx="27.5" fill="none" stroke="#684f30" stroke-opacity="0.16" stroke-width="1.5"/>
+  <g font-family="'Segoe UI','Helvetica Neue',Inter,Arial,'Noto Sans',sans-serif">
+    <g transform="translate(36 36)" filter="url(#lift)">
+      <rect width="252" height="258" rx="26" fill="url(#card)"/>
+      <rect x="1" y="1" width="250" height="256" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2"/>
+      <circle cx="40" cy="44" r="20" fill="url(#teal)"/>
+      <text x="40" y="51" text-anchor="middle" font-size="21" font-weight="800" fill="#ffffff">1</text>
+      <rect x="150" y="18" width="84" height="76" rx="20" fill="#d4ece6"/>
+      <path d="M176 76 L176 36 L200 36 L210 46 L210 76 Z" fill="#ffffff" stroke="#0f766e" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M200 36 L200 46 L210 46" fill="none" stroke="#0f766e" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M193 66 L193 52 M186 59 L193 52 L200 59" fill="none" stroke="#c0502f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="24" y="132" font-size="26" font-weight="800" fill="#25302f" letter-spacing="-0.4">Upload</text>
+      <text x="24" y="164" font-size="16.5" fill="#566361">Add PDFs, slides, Word files,</text>
+      <text x="24" y="189" font-size="16.5" fill="#566361">text or photos. Scans are read</text>
+      <text x="24" y="214" font-size="16.5" fill="#566361">with OCR in three languages.</text>
+    </g>
+    <path d="M296 165 L 318 165" stroke="#0f766e" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M312 156 L 324 165 L 312 174" fill="none" stroke="#0f766e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(328 36)" filter="url(#lift)">
+      <rect width="252" height="258" rx="26" fill="url(#card)"/>
+      <rect x="1" y="1" width="250" height="256" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2"/>
+      <circle cx="40" cy="44" r="20" fill="url(#teal)"/>
+      <text x="40" y="51" text-anchor="middle" font-size="21" font-weight="800" fill="#ffffff">2</text>
+      <rect x="150" y="18" width="84" height="76" rx="20" fill="#f9eac1"/>
+      <rect x="164" y="34" width="26" height="14" rx="5" fill="#ffffff" stroke="#0f766e" stroke-width="2.6"/>
+      <rect x="194" y="34" width="26" height="14" rx="5" fill="#ffffff" stroke="#0f766e" stroke-width="2.6"/>
+      <rect x="164" y="52" width="26" height="14" rx="5" fill="#ffffff" stroke="#0f766e" stroke-width="2.6"/>
+      <rect x="194" y="54" width="26" height="14" rx="5" fill="#0f766e"/>
+      <path d="M201 54 v-3 a6 6 0 0 1 12 0 v3" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round" transform="translate(0 0)"/>
+      <text x="24" y="132" font-size="26" font-weight="800" fill="#25302f" letter-spacing="-0.4">Understand</text>
+      <text x="24" y="164" font-size="16.5" fill="#566361">Your notes are split into</text>
+      <text x="24" y="189" font-size="16.5" fill="#566361">passages and indexed for you</text>
+      <text x="24" y="214" font-size="16.5" fill="#566361">alone, on a local model.</text>
+    </g>
+    <path d="M588 165 L 610 165" stroke="#0f766e" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M604 156 L 616 165 L 604 174" fill="none" stroke="#0f766e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(620 36)" filter="url(#lift)">
+      <rect width="252" height="258" rx="26" fill="url(#card)"/>
+      <rect x="1" y="1" width="250" height="256" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2"/>
+      <circle cx="40" cy="44" r="20" fill="url(#teal)"/>
+      <text x="40" y="51" text-anchor="middle" font-size="21" font-weight="800" fill="#ffffff">3</text>
+      <rect x="150" y="18" width="84" height="76" rx="20" fill="#fbdccf"/>
+      <path d="M164 34 h48 a8 8 0 0 1 8 8 v20 a8 8 0 0 1 -8 8 h-26 l-10 9 v-9 h-12 a8 8 0 0 1 -8 -8 v-20 a8 8 0 0 1 8 -8 z" fill="#ffffff" stroke="#c0502f" stroke-width="3" stroke-linejoin="round"/>
+      <text x="188" y="60" text-anchor="middle" font-size="18" font-weight="800" fill="#c0502f">[1]</text>
+      <text x="24" y="132" font-size="26" font-weight="800" fill="#25302f" letter-spacing="-0.4">Ask</text>
+      <text x="24" y="164" font-size="16.5" fill="#566361">Get answers with numbered</text>
+      <text x="24" y="189" font-size="16.5" fill="#566361">sources you can click, or an</text>
+      <text x="24" y="214" font-size="16.5" fill="#566361">honest 'not in your notes'.</text>
+    </g>
+    <path d="M880 165 L 902 165" stroke="#0f766e" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M896 156 L 908 165 L 896 174" fill="none" stroke="#0f766e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(912 36)" filter="url(#lift)">
+      <rect width="252" height="258" rx="26" fill="url(#card)"/>
+      <rect x="1" y="1" width="250" height="256" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2"/>
+      <circle cx="40" cy="44" r="20" fill="url(#teal)"/>
+      <text x="40" y="51" text-anchor="middle" font-size="21" font-weight="800" fill="#ffffff">4</text>
+      <rect x="150" y="18" width="84" height="76" rx="20" fill="#dfecd3"/>
+      <rect x="164" y="32" width="56" height="44" rx="8" fill="#ffffff" stroke="#2f7a4d" stroke-width="3"/>
+      <rect x="164" y="32" width="56" height="12" rx="6" fill="#2f7a4d"/>
+      <path d="M173 56 l5 5 l9 -11" fill="none" stroke="#2f7a4d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="194" y="56" width="18" height="6" rx="3" fill="#c1d9af"/>
+      <text x="24" y="132" font-size="26" font-weight="800" fill="#25302f" letter-spacing="-0.4">Practise and plan</text>
+      <text x="24" y="164" font-size="16.5" fill="#566361">Quizzes, revision cards that</text>
+      <text x="24" y="189" font-size="16.5" fill="#566361">return when due, a study plan</text>
+      <text x="24" y="214" font-size="16.5" fill="#566361">and Google Calendar.</text>
+    </g>
+    <g font-size="17" font-weight="600">
+      <rect x="36" y="288" width="1128" height="1" fill="none"/>
+      <text x="600" y="332" text-anchor="middle" fill="#566361">Nothing is shared by default. Your data is protected inside the database, and you bring your own AI key.</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,2850 @@
+1 Project Definition Files
+2 AI Agent Instruction Files
+
+Vibe Coding with AI Agents
+Project Files and Workflow
+
+3 AI Skills & Reusable Workflows
+4 Task & Implementation Planning Files
+5 Project Configuration & Supporting Files
+6 Git & GitHub Workflow
+7 Starting Vibe Coding with AI Agents
+8 Quick Reference
+
+Definition files, agent instructions, skills, task files, configuration, Git
+and GitHub, and how to run the first sessions: with tested checks for
+each kind of file.
+
+7 sections · 65 syllabus topics · diagrams and tested examples (agent tools and file conventions change quickly: verify)
+
+Syllabus coverage map
+Each section has a divider listing its exact topics, followed by in-depth slides
+
+Vibe coding with AI agents
+
+Section
+
+Slides
+
+Project Definition Files
+
+3-11
+
+AI Agent Instruction Files
+
+12-19
+
+AI Skills & Reusable Workflows
+
+20-30
+
+Task & Implementation Planning Files
+
+31-40
+
+Project Configuration & Supporting Files
+
+41-48
+
+Git & GitHub Workflow
+
+49-62
+
+Starting Vibe Coding with AI Agents
+
+63-76
+
+IN THIS SECTION
+
+Idea to Project Definition
+
+Project Definition Files
+
+PRD.md
+TRD.md
+architecture.md
+features.md
+user-flows.md
+Acceptance Criteria
+
+Turn an idea into files an AI agent can build from.
+
+Idea to project definition
+
+1 · Project Definition Files
+
+Idea
+
+PRD.md
+
+TRD.md
+
+architecture.md
+
+features.md
+
+user-flows.md
+
+Acceptance
+
+one paragraph
+
+what + why
+
+how, technically
+
+components, data
+
+feature specs
+
+journeys
+
+testable criteria
+
+ask the agent to draft each file, then YOU review: every unanswered question becomes a guess in code
+each file stays in the repository, versioned with the code
+order: problem > requirements > design > features > flows > criteria
+
+Each file answers a different question
+
+• Vibe coding = building with an AI agent writing most of
+the code from natural-language direction
+• It works when the agent has a clear, written definition of
+what to build; without it, every gap becomes a guess
+• Process: brain-dump the idea, let the agent interview you,
+then draft each file, then you review and decide
+
+Here is my idea: <one paragraph>.
+Interview me with up to 10 questions about users, problem,
+scope and constraints.
+Wait for my answers. Then draft docs/PRD.md using this
+outline: ...
+List every assumption you made so I can confirm or correct
+it.
+
+PRD.md (tested completeness check)
+PRD section
+
+Contents
+
+Problem
+
+who, what hurts, why now
+
+Objectives + success
+metrics
+
+measurable outcomes
+
+Users
+
+personas, roles
+
+Functional
+requirements
+
+FR-1, FR-2 ... testable
+'shall' statements
+
+Non-functional
+requirements
+
+performance, security,
+availability
+
+1 · Project Definition Files
+
+Example. A checker run on a draft PRD
+found missing sections Out of Scope, Risks
+and FR-2 without an acceptance criterion.
+
+• Keep it short and concrete: the agent
+reads it every session
+• Give each requirement an ID so tasks
+and tests can reference it
+
+Scope / Out of scope what is and is not built
+Acceptance criteria
+
+Given / When / Then,
+linked to FR ids
+
+Risks + assumptions
+
+what could go wrong
+
+TRD.md
+
+Answers
+
+1 · Project Definition Files
+
+PRD
+
+TRD
+
+what and why
+
+how, technically
+
+Audience product, business, engineers and the AI agent
+engineering
+Contents
+
+problem, users,
+features, metrics
+
+stack and versions, architecture summary, data model, API
+contracts, performance targets, security, testing strategy,
+deployment, constraints, open questions
+
+Example
+line
+
+'Staff can apply
+discounts'
+
+'Python 3.12, FastAPI, PostgreSQL 16; money as integer cents;
+p95 under 300 ms'
+
+The TRD is where you fix technical choices (language, framework, libraries,
+versions) so the agent does not pick them for you.
+
+architecture.md and features.md
+
+1 · Project Definition Files
+
+architecture.md Contents
+
+features.md
+
+Contents
+
+components
+
+services, modules,
+responsibilities
+
+feature id +
+name
+
+F-1 Percentage discount
+
+data flow
+
+how a request moves;
+where data is stored
+
+goal + user
+value
+
+one paragraph
+
+boundaries
+
+which module may call
+which
+
+behaviour +
+rules
+
+inputs, outputs, limits
+
+decisions
+
+links to ADRs (why,
+alternatives)
+
+errors + edge
+cases
+
+what must happen when it
+goes wrong
+
+diagrams
+
+C4 or Mermaid diagrams as
+code
+
+links
+
+FR ids, user flow,
+acceptance criteria
+
+Both files are written for implementers: specific, short, with names the code will use.
+
+user-flows.md (tested flow analysis)
+
+1 · Project Definition Files
+
+Product
+
+Confirmation
+Start
+
+Browse
+
+Cart
+
+Checkout
+
+Payment
+
+Wishlist
+tested check: unreachable screen = Wishlist; every other path can finish
+
+Screens and transitions; red = unreachable or failure path
+```mermaid
+flowchart LR
+Start --> Browse --> Product --> Cart --> Checkout -->
+Payment
+Payment -->|ok| Confirmation
+Payment -->|declined| Checkout
+```
+
+Example. Flow check (tested): unreachable screens
+['Wishlist']; dead ends []; can a user finish? True. After
+adding a 'Declined' screen with no exit: dead end
+['Declined'].
+
+• Describe happy path, errors and empty states; keep
+diagrams as code
+
+Acceptance criteria
+
+• Acceptance criteria: specific,
+testable conditions that decide if a
+feature is accepted
+• Write Given / When / Then; one
+behaviour each; reference the
+requirement id
+• They become tests: the agent can
+verify its own work
+• Include edge cases and error
+behaviour, not only the happy path
+
+1 · Project Definition Files
+
+AC-1 (FR-1) Given an order of 200.00,
+When staff apply 10%, Then total is
+180.00
+AC-2 (FR-2) Given any order, When
+staff apply 0% or 100%, Then it is
+accepted
+AC-3 (FR-3) Given any order, When
+staff apply 101%, Then it is rejected
+with an error
+
+Example. Turned into pytest tests, these
+criteria separated a faulty
+implementation (3 passed, 2 failed)
+from a correct one (5 passed).
+
+How the definition files fit together
+
+1 · Project Definition Files
+
+Definition (docs/)
+
+Agent instructions
+
+Skills
+
+Planning
+
+Configuration
+
+PRD.md
+
+AGENTS.md
+
+skills/plan-feature/SKILL.md
+
+tasks.md
+
+README.md
+
+TRD.md
+
+CLAUDE.md
+
+skills/write-tests/SKILL.md
+
+plan.md
+
+.env.example, .gitignore
+
+architecture.md
+
+GEMINI.md
+
+scripts/ and reference files
+
+TODO.md
+
+pyproject.toml / package.json
+
+features.md
+
+.github/copilot-instructions.md
+
+CHANGELOG.md
+
+Dockerfile, .editorconfig
+
+user-flows.md
+
+.github/workflows/
+
+Definition files live in docs/; the agent reads them each session
+
+• Traceability: FR ids appear in features, acceptance criteria, tasks and tests; a scan of the sample tasks found
+FR-4 without any task: a gap to fix
+
+Reviewing AI-drafted definition files
+Check
+
+Question
+
+clarity
+
+could a new engineer build from this without asking?
+
+1 · Project Definition Files
+
+completeness problem, scope, out of scope, requirements, criteria, risks present? (tested
+checker)
+consistency
+
+do PRD, TRD, features and flows agree on names and numbers?
+
+testability
+
+can each requirement be verified by a test or a check?
+
+assumptions
+
+did the agent invent users, integrations or numbers? mark and confirm
+
+scope
+
+anything you did not ask for (extra features)? cut it
+
+The agent drafts, you decide: a definition file you have not read is a guess
+waiting to become code.
+
+IN THIS SECTION
+
+AGENTS.md
+
+AI Agent Instruction Files
+
+CLAUDE.md
+GEMINI.md
+copilot-instructions.md
+Global vs Project-Level Instructions
+Instruction Hierarchy and Precedence
+Project Context and Coding Rules
+
+Tell the agent how this project works.
+
+AGENTS.md
+
+• A repository file that tells coding
+agents how this project works:
+commands, layout, conventions,
+rules, limits
+• A tool-neutral convention read by
+many agents (verify support in each
+tool)
+• Loaded into the agent's context
+automatically: every line costs tokens
+on every task
+• Write for a newcomer: concrete,
+short, checkable
+
+2 · AI Agent Instruction Files
+
+# AGENTS.md
+Shop API (FastAPI). Specs: docs/
+PRD.md, docs/TRD.md, docs/adr/.
+## Commands
+test: uv run pytest -q
+lint: uv run
+ruff check .
+types: uv run mypy src
+## Rules
+- No new dependencies without asking;
+never edit migrations/
+- New code needs tests; done = tests,
+lint, types pass
+
+CLAUDE.md, GEMINI.md and copilot-instructions.md
+
+CLAUDE.md (thin pointer)
+
+2 · AI Agent Instruction Files
+
+services/api/AGENTS.md
+local rules
+
+AGENTS.md
+real rules, commands, limits
+
+GEMINI.md (thin pointer)
+
+~/.config/... (global)
+personal defaults
+
+copilot-instructions.md (thin pointer)
+tested: CLAUDE.md copying AGENTS.md was 93% identical: duplication that will drift
+
+One real file, thin tool-specific pointers
+
+File
+
+Tool
+
+Location (typical)
+
+CLAUDE.md
+
+Claude Code
+
+repo root, subfolders, user home
+
+GEMINI.md
+
+Gemini CLI
+
+repo root, subfolders, user home
+
+copilot-instructions.md
+
+GitHub Copilot
+
+.github/copilot-instructions.md
+
+Names and loading rules differ by tool and version: check current documentation. Tested: a CLAUDE.md that copied AGENTS.md
+was 93% identical: duplicated rules drift apart.
+
+Global vs project-level instructions
+
+2 · AI Agent Instruction Files
+
+Global (user-level)
+
+Project-level
+
+Subfolder
+
+Scope
+
+all your projects
+
+this repository
+
+one service or folder
+
+Contains
+
+personal style,
+preferred tools
+
+stack, commands,
+conventions, rules
+
+local rules and
+commands
+
+Stored
+
+your home/config
+directory
+
+committed in the repo
+
+committed in the
+repo
+
+Shared with
+team
+
+no
+
+yes
+
+yes
+
+Team rules belong in the repository; personal preferences stay global. Never put
+secrets in either.
+
+Instruction hierarchy and precedence (tested)
+
+2 · AI Agent Instruction Files
+
+Platform / safety rules - cannot be overridden
+
+Global user instructions - your defaults
+
+Repository AGENTS.md - project rules
+
+Subdirectory AGENTS.md - nearest wins
+
+Current task / user request - most specific
+
+More specific instructions override more general ones
+
+Example. Loader test with global, repo and services/api files: for a file in services/api the order was
+home/.agent/AGENTS.md > repo/AGENTS.md > repo/services/api/AGENTS.md and the winning test command
+pytest -q services/api/tests; for the README: pytest -q tests.
+
+• Nearest file wins on conflict; non-conflicting rules accumulate; the platform's safety rules sit above all
+
+Project context and coding rules
+## Context
+Stack: Python 3.12, FastAPI, PostgreSQL 16.
+Layout: src/shop/{api,services,repositories}
+## Coding rules
+- Type hints required; format with ruff; line
+length 100
+- Raise domain errors from shop.errors; never
+bare except
+- api may import services; services may import
+repositories; never the reverse
+## Dependencies and files
+- Prefer the standard library; ask before
+adding packages
+- Never read or edit: .env, secrets/,
+migrations/, .github/workflows/
+## Testing and docs
+- Every change needs tests; bug fixes start
+with a failing test
+- Update docs/ and CHANGELOG.md for uservisible changes
+
+2 · AI Agent Instruction Files
+
+• Context: stack, versions, layout, where specs
+live
+• Rules an agent can check: style, architecture
+boundaries, error handling
+• Restrictions: protected files and commands,
+enforced also by permissions and
+CODEOWNERS
+• Definition of done and the exact commands
+to verify it
+
+Linting your instruction files (tested)
+Check
+
+size
+
+Result on a sample
+AGENTS.md
+
+8 lines, about 49
+tokens
+
+has commands (test, True
+lint)
+has prohibitions
+(never, no new)
+
+True
+
+vague phrases
+
+be careful, best
+practices, clean code
+
+duplicate of
+CLAUDE.md
+
+93% similar
+
+2 · AI Agent Instruction Files
+
+• Replace vague rules ('be careful',
+'best practices', 'clean code') with
+checkable ones ('run ruff and mypy
+before finishing')
+• Keep instruction files short (a page
+or two)
+• Deduplicate: make tool files point to
+AGENTS.md
+• Review changes to instruction files
+like code: they steer the agent
+
+Keeping instructions effective
+
+2 · AI Agent Instruction Files
+
+Practice
+
+Why
+
+add a rule when the agent makes the same
+mistake twice
+
+instructions grow from real failures
+
+delete rules that no longer matter
+
+every line costs tokens and attention
+
+link to docs instead of pasting them
+
+stays current, stays short
+
+test with a real task
+
+check the agent follows the rules and uses the
+commands
+
+version and review
+
+instruction files are a trusted input to the
+agent
+
+no secrets or internal URLs
+
+the file is committed and read by tools
+
+IN THIS SECTION
+
+Agent Skills
+
+AI Skills & Reusable
+Workflows
+
+SKILL.md
+YAML Frontmatter and Metadata
+Skill Instructions and Workflows
+Scripts and Reference Files
+Skill Discovery and Activation
+Progressive Disclosure
+Custom Skills
+Reusable Skills: Planning, Coding, Debugging, Testing and Review
+
+Package repeatable workflows for agents.
+
+Agent skills
+
+3 · AI Skills & Reusable Workflows
+
+Concept
+
+What it is
+
+Use for
+
+AGENTS.md
+
+always-on project rules
+
+rules that apply to every
+task
+
+Skill
+
+a folder of instructions (and scripts) for one repeatable
+task, loaded when relevant
+
+plan a feature, write tests,
+review a diff
+
+Tool / MCP
+server
+
+a capability the agent can call
+
+databases, APIs, browsers
+
+Saved prompt
+
+a message you invoke
+
+quick shortcuts
+
+• Skills package know-how: the steps,
+checklists and templates you would
+explain to a new colleague
+• Open format used by several agent
+products (verify per tool)
+
+Skills keep context small: the detail loads
+only when the task needs it.
+
+SKILL.md, YAML frontmatter and metadata (tested)
+--name: write-tests
+description: Write unit tests for a
+function or module covering edge
+cases.
+Use when asked to add tests or
+improve coverage.
+version: 1.0.0
+--# Write tests
+1. Read the code and the acceptance
+criteria.
+2. List cases: normal, boundaries,
+empty, errors.
+3. Write pytest tests; run them;
+report coverage gaps.
+
+3 · AI Skills & Reusable Workflows
+
+Field
+
+Rule (tested validator)
+
+name
+
+lowercase letters, digits,
+hyphens; max 64; matches the
+folder name
+
+description required, max 1024 characters:
+what it does and when to use it
+other keys version, allowed tools: vary by
+tool (verify)
+
+Example. Valid skill: no errors. Name
+'Code Review!' with an empty
+description: ['name must be lowercasehyphen, max 64', 'description required,
+max 1024'].
+
+Skill instructions and workflows
+
+• The body of SKILL.md: numbered,
+imperative steps
+• State the inputs to read (files, tasks),
+the procedure, the output format
+and what done looks like
+• Add decision rules ('if the test fails
+twice, stop and report')
+• Reference detail files instead of
+pasting long checklists
+
+3 · AI Skills & Reusable Workflows
+
+Weak
+
+Strong
+
+'Write
+good
+tests'
+
+'List cases (normal, boundaries,
+empty, errors); one test per
+acceptance criterion; run pytest q; report uncovered branches'
+
+'Review
+code'
+
+'Run git diff; check correctness,
+tests, security, unneeded changes;
+output file, line, severity, fix'
+
+Scripts and reference files (tested)
+skills/debug-failing-test/
+SKILL.md
+(metadata +
+core steps)
+checklist.md
+(reference,
+loaded when needed)
+scripts/rerun.sh
+(deterministic helper the agent can
+run)
+
+• Scripts: deterministic work (run
+tests, list changed files) so the agent
+does not rewrite it each time
+• Reference files: checklists,
+templates, schemas
+
+3 · AI Skills & Reusable Workflows
+
+Example. Validator for skill folders: the
+good skill passed (no errors); a skill that
+mentions plan-template.md without
+the file was flagged: missing referenced
+file: plan-template.md.
+Scripts run with the agent's
+permissions: review them like any code.
+
+Skill discovery and activation (tested)
+Request (tested matching)
+
+Skill activated
+
+break the discount feature
+into tasks
+
+plan-feature
+
+implement task T3 from
+tasks.md
+
+implementtask
+
+the test fails with a stack
+trace
+
+debug-failure
+
+add tests for apply_discount
+edge cases
+
+write-tests
+
+review this diff before
+commit
+
+reviewchanges
+
+book a flight
+
+None
+
+3 · AI Skills & Reusable Workflows
+
+• Discovery: the agent sees every
+skill's name and description at startup
+• Activation: when a request matches
+a description, the full SKILL.md loads
+• The description is the trigger: say
+what it does and when to use it
+• Unrelated requests ('book a flight')
+activate nothing
+
+Progressive disclosure
+
+3 · AI Skills & Reusable Workflows
+
+Level 1: metadata
+name + description of all 4 skills ~87 tokens, always loaded
+
+Level 2: SKILL.md body
+loaded when the skill matches the task (~40 tokens here)
+
+Level 3: resources
+scripts, templates, reference files: read or executed on demand
+
+keeps context small while making many skills available
+
+Metadata always, instructions on match, resources on demand
+
+• Tested sizes: metadata of 4 skills about 87 tokens; one skill body about 40
+tokens: hundreds of skills can be installed without filling the context
+
+Custom skills
+
+1. Spot a task you repeat or explain
+often
+2. Write the steps once from a task that
+went well
+3. Create the folder + SKILL.md; add
+scripts and references only if useful
+4. Validate (name, description,
+referenced files)
+5. Test on real requests: does it activate,
+does the output match?
+6. Version it (semver) and keep it in the
+repo
+
+3 · AI Skills & Reusable Workflows
+
+Good custom skill
+
+Not a skill
+
+narrow, repeatable task one-off request
+clear trigger description vague 'help with
+code'
+checks and output
+format
+
+pure opinions
+
+project-specific (release general knowledge
+notes format)
+the model has
+
+Example. Tested scaffold: created debugfailing-test/ with SKILL.md,
+checklist.md and scripts/rerun.sh, then
+validated it: no errors.
+
+Reusable skills: planning, coding, debugging, testing and review
+
+3 · AI Skills & Reusable Workflows
+
+plan-feature
+
+implement-task
+
+write-tests
+
+debug-failure
+
+review-changes
+
+PRD item > tasks
+
+one task, rules
+
+edge cases
+
+trace > fix
+
+diff before commit
+
+each skill: name + description (always visible) > instructions (on match) > scripts and references (on demand)
+tested: 5 of 6 sample requests activated the right skill; 'book a flight' activated none
+
+Five skills cover the workflow
+
+Skill
+
+Triggers on
+
+Core steps
+
+Output
+
+plan-feature
+
+plan, break down
+
+read PRD item; list tasks with criteria and dependencies
+
+tasks.md entries
+
+implement-task
+
+build, implement a task
+
+read task + AGENTS.md; small change; run checks
+
+diff + results
+
+debug-failure
+
+test fails, crash
+
+reproduce; read trace; minimal fix; add regression test
+
+fix + test
+
+write-tests
+
+add tests
+
+cases incl. edges; run; coverage gaps
+
+tests
+
+review-changes
+
+review diff
+
+correctness, security, unneeded changes
+
+findings by severity
+
+Example skills: plan-feature and review-changes
+--name: plan-feature
+description: Break a feature or PRD
+item into small ordered tasks with
+acceptance criteria. Use when asked
+to plan, break down or estimate work.
+--1. Read the feature in docs/features.md
+and its FR ids.
+2. Split into tasks of at most half a
+day, each with acceptance criteria.
+3. List dependencies (depends: T1) and
+a sensible order.
+4. Append to tasks.md using the
+existing format; do not edit done
+tasks.
+5. Report FR ids that have no task.
+
+3 · AI Skills & Reusable Workflows
+
+--name: review-changes
+description: Review a diff for bugs,
+security issues and unneeded changes
+before commit. Use when asked to
+review code or a diff.
+allowed-tools: Read, Grep, Bash(git
+diff:*)
+--1. Run git diff --stat then git diff.
+2. Check against the task and AGENTS.md
+rules.
+3. Flag: unrelated edits, deleted
+tests, secrets, new dependencies.
+4. Output: file, line, severity,
+suggested fix.
+
+Skill permissions and safety
+
+• Skills contain instructions and
+scripts: a careless or malicious skill
+can leak data or run harmful
+commands
+• Declare the least tools a skill needs
+(where the tool supports it)
+• Review third-party skills: read
+SKILL.md and every script; pin
+versions
+• Never put secrets in skills; watch for
+hidden instructions in reference files
+
+3 · AI Skills & Reusable Workflows
+
+Example. Allowed tools Read, Grep,
+Bash(git diff:*) : Read allowed;
+Bash(git diff:HEAD) allowed;
+Bash(rm:-rf) denied; Write denied
+(tested).
+
+IN THIS SECTION
+
+tasks.md
+
+Task & Implementation
+Planning Files
+
+plan.md
+Breaking PRD Features into Tasks
+Task Dependencies and Execution Order
+Task Acceptance Criteria
+Task Status and Progress Tracking
+TODO.md
+CHANGELOG.md
+Context Preservation Between AI Sessions
+
+Plan the work and keep context between sessions.
+
+tasks.md (tested parse)
+# tasks.md
+## M1 Discounts
+- [x] T1 Add discount_percent column
++ migration [FR-1]
+- [x] T2 Service: apply_discount
+(depends: T1) [FR-1, FR-2, FR-3]
+- [~] T3 API endpoint POST /orders/
+{id}/discount (depends: T2) [FR-1]
+- [ ] T4 UI form and total display
+(depends: T3) [FR-1]
+- [ ] T5 API tests for 101% and 0%
+(depends: T3) [FR-2, FR-3]
+- [ ] T6 Docs + CHANGELOG (depends:
+T4, T5)
+
+4 · Task & Implementation Planning Files
+
+• A checklist the agent reads and
+updates: id, title, status,
+dependencies, requirement ids
+• Statuses: [ ] todo, [~] in progress,
+[x] done
+• Machine-readable: a parser found 6
+tasks, order T1 > T2 > T3 > T4 > T5 >
+• Keep it in the repository root
+
+plan.md
+
+4 · Task & Implementation Planning Files
+
+plan.md
+
+tasks.md
+
+Purpose
+
+the approach: phases, key decisions, risks,
+order of work
+
+the checklist of concrete tasks
+
+Written
+
+before implementation; revised at milestones
+
+continuously updated
+
+Contents
+
+milestones, architecture touch-points, spikes,
+rollout, test strategy, open questions
+
+task id, status, dependencies,
+acceptance criteria
+
+Read by the
+agent
+
+to understand direction
+
+to pick and update the next
+task
+
+Ask the agent for a plan first, review it, then derive tasks from the approved
+plan.
+
+Breaking PRD features into tasks
+
+• Go requirement by requirement:
+each FR maps to one or more tasks
+• Slice vertically: schema, service, API,
+UI for one behaviour, not all
+schemas first
+• Size: finishable in one focused
+session and reviewable in 10-15
+minutes
+• Add tests and docs as tasks
+• Check coverage: every FR id appears
+in at least one task
+
+4 · Task & Implementation Planning Files
+
+Example. Coverage scan (tested): FR-1,
+FR-2, FR-3 appear in tasks; FR-4 has no
+task: add one or remove the
+requirement.
+Too big
+
+Right size
+
+'Build
+discounts'
+
+'T2 Service: apply_discount
+with validation'
+
+'Backend'
+
+'T3 POST /orders/{id}/discount
+returns 422 on invalid percent'
+
+Task dependencies and execution order (tested)
+
+4 · Task & Implementation Planning Files
+
+T1 schema
+
+T2 api
+
+T4 ui
+
+T6 docs
+
+T3 auth
+
+T5 tests
+
+critical path (red): T1 > T2 > T4 > T6 = 10 days
+Dependency graph; the critical path is red
+
+• Order from the dependency graph (tested): T1 > T2
+> T3 > T4 > T5 > T6
+• A task is runnable when all dependencies are
+done; tested: with T3 in progress, none is runnable
+yet
+
+Example. A circular dependency (T1 needs T2, T2 needs
+T1) was caught: cycle detected: T1 > T2 > T1.
+Independent tasks can be done by parallel agents in
+separate worktrees.
+
+Task acceptance criteria
+
+4 · Task & Implementation Planning Files
+
+- [ ] T3 API endpoint POST /orders/{id}/discount (depends: T2) [FR-1]
+Acceptance:
+- 200 with {"total": 180.00} for 200.00 and percent 10
+- 422 with message "percent must be between 0 and 100" for 101
+- 401/403 for non-staff users
+- OpenAPI docs updated; tests added in tests/test_discount_api.py
+Done when: pytest, ruff, mypy pass; diff touches only src/shop/api and
+tests
+
+• Criteria in the task, before work
+starts: the agent knows when to
+stop
+• Include the checks to run and the
+allowed footprint
+
+• The agent marks the task done only
+when each criterion is verified
+• Link to the FR and AC ids from the
+PRD
+
+Task status and progress tracking (tested)
+
+todo
+
+in progress
+
+[~]
+
+4 · Task & Implementation Planning Files
+
+done
+blocked = todo with
+an unfinished dependency
+(derived, not[x]
+a separate checkbox)
+
+tested parse of tasks.md: 2 of 6 done (33%), in progress ['T3'], blocked ['T4', 'T5', 'T6']
+next runnable task = todo whose dependencies are all done
+
+Status lifecycle and derived blocked state
+
+Metric
+
+Value (tested parse of the sample tasks.md)
+
+tasks done
+
+2 of 6 = 33%
+
+in progress
+
+['T3']
+
+blocked (todo with unfinished dependencies)
+
+[('T4', ['T3']), ('T5', ['T3']), ('T6', ['T4', 'T5'])]
+
+next runnable
+
+none until T3 is done
+
+TODO.md and CHANGELOG.md (tested)
+tasks.md
+
+TODO.md
+
+planned work
+from the PRD
+
+loose notes, ideas, tech
+debt, follow-ups found
+while coding
+
+ids, dependencies, free-form bullets
+criteria
+drives the agent's triaged later into tasks or
+next step
+dropped
+
+4 · Task & Implementation Planning Files
+
+• CHANGELOG.md: what changed for
+users, by version (Keep a Changelog:
+Added, Changed, Fixed), newest
+first, [Unreleased] on top
+• Update it in the same change as the
+feature
+• Validator (tested): good file passes;
+bad file flagged ['bad version
+heading: 1.1.0', 'no Added/
+Changed/Fixed sections']
+
+Context preservation between AI sessions (tested)
+
+Session 1
+work + decisions
+
+Files in the repository
+tasks.md · SESSION_NOTES.md · ADRs · CHANGELOG.md · git log
+
+4 · Task & Implementation Planning Files
+
+Session 2
+reads the files first
+
+tested: generated notes = 99 tokens, enough to resume (tasks.md alone = 94 tokens)
+
+The next session starts from files, not from chat memory
+# Session notes
+Goal: Ship percentage discounts (PRD M1)
+Done: T1, T2
+In progress: T3 API endpoint POST /orders/{id}/discount
+Next: T4 UI form and total display; T5 API tests for 101% and 0%
+Decisions:
+- Use percent, not absolute amount (see ADR-004)
+- Round to 2 decimals with banker-safe round()
+Open questions:
+- Should managers be able to exceed 50%?
+Commands: uv run pytest -q | uv run ruff check . | uv run mypy src
+
+Habits that keep task files useful
+
+4 · Task & Implementation Planning Files
+
+Habit
+
+Why
+
+agent reads AGENTS.md, tasks.md and notes first
+
+resumes with the right context
+
+one task in progress at a time
+
+clear state, small diffs
+
+update status in the same commit as the work
+
+files never drift from reality
+
+write session notes before ending
+
+decisions and open questions survive
+
+record decisions as ADRs
+
+'why' is not lost
+
+review task files in PRs
+
+they steer the agent
+
+Mistakes to avoid: tasks too large, no dependencies, status never updated, decisions only
+in chat.
+
+IN THIS SECTION
+
+README.md
+
+.env.example
+.gitignore
+package.json
+pyproject.toml
+Dockerfile
+.editorconfig
+.github/workflows/
+
+Project Configuration &
+Supporting Files
+The files that make a repository runnable and safe.
+
+README.md
+Section
+
+5 · Project Configuration & Supporting Files
+
+Contents
+
+title + purpose one line: what this is
+quick start
+
+prerequisites, install, configure,
+run, test: copy-paste commands
+
+configuration
+
+link to .env.example and
+variable meanings
+
+layout
+
+short folder map
+
+development
+
+lint, test, build; how to
+contribute
+
+docs
+
+links to PRD, TRD, ADRs, API
+docs
+
+licence +
+contacts
+
+ownership
+
+• The front door for humans and agents
+• Commands must work on a clean
+machine: follow your own README (or
+ask the agent to) and fix every broken
+step
+• Keep it short; link to detail
+
+.env.example (tested)
+# .env.example (committed: names and
+safe placeholders only)
+DATABASE_URL=postgres://
+user:password@localhost:5432/shop
+API_KEY=replace-me
+DEBUG=false
+
+5 · Project Configuration & Supporting Files
+
+• Documents every environment
+variable the app reads; copy to .env
+locally (git-ignored)
+• Never real secrets; placeholders only
+• Keep in sync with the code: CI can
+compare them
+• App should fail fast when a required
+variable is missing
+Example. Scan of sample code (tested):
+variables used ['API_KEY', 'DATABASE_URL',
+'DEBUG', 'SMTP_HOST']; missing
+from .env.example: ['SMTP_HOST'].
+
+.gitignore (tested)
+.env
+.venv/
+__pycache__/
+node_modules/
+dist/
+*.log
+.coverage
+.DS_Store
+
+5 · Project Configuration & Supporting Files
+
+• Lists files Git must not track: secrets,
+dependencies, build output, caches,
+editor files
+• Create it before the first commit: files
+already committed stay tracked
+• Must include .env and key files
+• Tested in a repository: .env was
+ignored by rule .gitignore:1:.env .env
+and not in the tracked files
+['.gitignore', 'app.py']
+• Checker result: a short ignore file
+lacked ['node_modules/', '*.log',
+'.DS_Store']
+
+package.json and pyproject.toml (tested)
+{ "name": "shop-web", "version":
+"0.1.0", "private": true,
+"scripts": { "dev": "vite",
+"build": "tsc && vite build",
+"test": "vitest run",
+"lint": "eslint ." },
+"dependencies": { "react":
+"^18.3.0" },
+"devDependencies": { "typescript":
+"^5.5.0", "vitest": "^2.0.0" } }
+
+Example. Checker on a package.json
+without a lint script: ['missing script:
+lint'].
+
+5 · Project Configuration & Supporting Files
+
+[project]
+name = "shop"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.110"]
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+[tool.ruff.lint]
+select = ["E", "F"]
+[tool.mypy]
+strict = true
+
+Scripts and tool settings give agents the
+exact commands: test, lint, build. Commit
+the lock file for applications.
+
+Dockerfile (tested lint)
+FROM python:3.12-slim
+pinned tag
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+dependencies first: cached layer
+RUN pip install --no-cache-dir .
+COPY src/ ./src/
+RUN useradd -m app
+USER app
+not root
+HEALTHCHECK CMD curl -f localhost:
+8000/health || exit 1
+CMD ["uvicorn", "shop.main:app", "-host", "0.0.0.0"]
+
+5 · Project Configuration & Supporting Files
+
+• Builds a reproducible image of the
+app
+• Pin the base image tag, run as nonroot, no secrets in ENV / ARG , add a
+healthcheck, use .dockerignore
+Example. Lint (tested): FROM
+python:latest + ENV API_KEY=... +
+no user: 4 issues; the good file: 0.
+
+.editorconfig and .github/workflows/ (tested)
+
+5 · Project Configuration & Supporting Files
+
+.editorconfig
+root = true
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+[*.{js,ts,json,yml}]
+indent_size = 2
+
+# .github/workflows/ci.yml
+on: {pull_request: {}, push: {branches:
+[main]}}
+jobs:
+test:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- run: pip install -e ".[dev]"
+- run: ruff check . && mypy src &&
+pytest -q
+
+• .editorconfig: shared editor settings
+(indent, line endings): consistent files
+whoever or whatever edits them
+• Parsed (tested): indent 4 by default, 2 for
+web files
+
+Example. Workflow checker (tested): the good
+file passes; a bad one was flagged ['floating
+ref: actions/checkout@main', 'unpinned
+action: random/action', 'overly broad
+permissions'].
+
+Configuration files and AI agents
+
+5 · Project Configuration & Supporting Files
+
+File
+
+Agent may
+
+Guard
+
+README.md, docs/
+
+edit with the code
+
+review in PR
+
+.env.example
+
+add new variables
+
+CI compares with code
+(tested)
+
+.gitignore
+
+add entries
+
+secret scan; never
+remove .env
+
+package.json / pyproject.toml /
+lock files
+
+add dependencies only
+after asking
+
+AGENTS.md rule;
+dependency review
+
+Dockerfile, .github/workflows/
+
+do not edit unprompted
+
+CODEOWNERS; protected
+paths
+
+.env (real secrets)
+
+never read or write
+
+ignored; permission deny
+
+Put these rules in AGENTS.md and enforce the important ones with permissions,
+hooks and CODEOWNERS.
+
+IN THIS SECTION
+Git Fundamentals
+Git vs GitHub
+
+Git & GitHub Workflow
+
+Repository Initialization
+git init, clone, status, add, commit
+Git Branches and Feature Branches
+Git Diff and Change Review
+Push and Pull
+Merge and Rebase
+Pull Requests
+Merge Conflict Resolution
+.gitignore and Secret Protection
+Revert, Reset and Rollback
+AI-Assisted Git Operations
+Reviewing AI-Generated Changes Before Committing
+
+Track, review and share changes safely.
+
+Git fundamentals and Git vs GitHub
+
+6 · Git & GitHub Workflow
+
+Working directory
+
+Staging area
+
+Local repository
+
+Remote (GitHub)
+
+edit files
+
+git add
+
+git commit
+
+git push
+
+git status shows where each file is; git diff shows what changed; git restore undoes local edits
+tested: new file '?? app.py' (untracked) > 'A app.py' (staged) > committed > pushed
+
+Working directory, staging area, local and remote repositories
+
+Git
+
+distributed version control tool
+commits, branches, merges, history
+works offline on your computer
+free, open source
+
+GitHub
+
+hosting + collaboration platform
+pull requests, issues, code review
+Actions (CI/CD), branch protection, permissions
+alternatives: GitLab, Bitbucket
+
+Git is the tool; GitHub is one place to host and collaborate
+
+Git is the tool; GitHub hosts and adds collaboration
+
+Repository initialization and the basic commands (tested)
+git init -b main
+# create a
+repository
+git clone <url>
+# copy a
+remote repository
+git status --short
+# what
+changed
+git add app.py
+# stage
+git commit -m "feat: add app"
+
+Step
+
+6 · Git & GitHub Workflow
+
+git status --short shows
+(tested)
+
+new file, not
+staged
+
+?? app.py
+
+after git add
+
+A app.py
+
+after git commit
+
+clean (no output)
+
+• init starts a repo; clone copies one
+with history and a remote called
+origin
+• Commit small, focused changes with
+clear messages (Conventional
+Commits)
+
+Git branches and feature branches
+
+• Branch: a movable pointer to a
+commit; cheap and local
+• Feature branch: one branch per
+task: git switch -c feature/
+discount
+
+• main stays deployable; merge
+through a pull request
+• Name by purpose: feature/ , fix/ ,
+
+6 · Git & GitHub Workflow
+
+3d70759 merge: combine greeting
+changes
+| * 40743df feat: greet accepts a
+name
+* | b8c3b6e fix: add exclamation mark
+* e952fa9 feat: add greet
+
+Tested history: a feature branch and main
+both changed, then were merged.
+
+chore/
+
+• Keep branches short-lived; one task
+per branch fits one agent session
+
+Git diff and change review (tested)
+git diff
+unstaged edits
+git diff --staged
+the next commit will contain
+git diff --stat main...HEAD
+footprint of the branch
+git log -p -1
+commit with its patch
+
+# what
+# last
+
+6 · Git & GitHub Workflow
+
+• Review every diff before
+committing: it is the only reliable
+record of what the agent changed
+• Start with --stat : which files, how
+many lines; is that the footprint you
+expected?
+• Tested diff summary: 1 file changed,
+2 insertions(+), 2 deletions(-)
+• Then read the patch: correctness,
+unrelated edits, deleted tests,
+secrets
+
+Push and pull (tested)
+
+• push: send local commits to the
+remote; pull = fetch + merge (or
+rebase)
+• git push -u origin feature/x
+sets the upstream branch
+• Pull before starting work and before
+pushing; prefer --ff-only to avoid
+surprise merges
+• Never force-push shared branches
+
+6 · Git & GitHub Workflow
+
+Example. Tested with a local bare
+remote: repo A pushed 'feat: add app';
+repo B pushed 'fix: set x to 2'; A then
+pulled fast-forward and its file became x
+= 2. Log: a4d2188 fix: set x to 2;
+eecba7b feat: add app.
+
+Merge and rebase (tested)
+
+6 · Git & GitHub Workflow
+
+Merge: history keeps the fork
+
+Rebase: linear history
+
+merge commit
+replayed commits
+
+preserves exact history
+
+no merge commit; commit ids change
+
+Two ways to integrate a branch
+* 5d764fa feat: add b
+* 9e8af3d Revert "merge: combine greeting changes"
+3d70759 merge: combine greeting changes
+
+Tested rebased history.
+
+• Merge: keeps both lines and adds a merge commit;
+safe for shared branches
+• Rebase: replays your commits on the new base for
+a linear history; use on private branches only
+
+Pull requests
+
+6 · Git & GitHub Workflow
+
+Branch
+
+Commit + push
+
+Open PR
+
+Checks + review
+
+Approve
+
+Merge
+
+feature/x
+
+small commits
+
+description, links
+
+CI, reviewers
+
+rules satisfied
+
+squash / merge
+
+changes requested: update the branch and push again
+
+Branch, push, open PR, checks and review, merge
+## What and why
+Adds POST /orders/{id}/discount (FR-1..FR-3). Closes #12.
+## How tested
+pytest 5 passed; ruff and mypy clean. Boundaries 0, 100, 101 covered.
+## Risks
+Behind flag discounts_enabled. No migration.
+[x] tests [x] docs [x] no secrets [x] diff limited to task
+
+Merge conflict resolution (tested)
+
+• A conflict happens when two
+branches changed the same lines
+• Steps: git status (files marked
+UU ), open the markers, combine
+both intents, remove markers, run
+tests, git add , commit
+• With an AI agent: let it propose the
+resolution, then read it and run the
+tests
+• Avoid: short branches, small PRs,
+merge main often
+
+6 · Git & GitHub Workflow
+
+<<<<<<< HEAD
+def greet():
+return 'hello!'
+=======
+def greet(name='world'):
+return f'hello {name}'
+>>>>>>> feature/greeting
+
+Example. Tested: conflict reported,
+status UU app.py; the combined version
+was committed.
+
+.gitignore and secret protection (tested)
+#!/bin/sh
+# .git/hooks/pre-commit
+if git diff --cached -U0 | grep -E '^\
++.*(sk-[A-Za-z0-9]{8,}|AKIA[0-9A-Z]{16})';
+then
+echo 'BLOCKED: possible secret in staged
+changes'; exit 1
+fi
+
+6 · Git & GitHub Workflow
+
+• .gitignore keeps secret files untracked; a
+pre-commit hook scans staged changes as
+a second net
+• Add secret scanning in CI (gitleaks, GitHub
+secret scanning)
+• If a secret is committed: revoke and rotate
+it; deleting the commit is not enough
+Example. Tested hook: committing API_KEY =
+"sk-live-..." returned exit 1 (BLOCKED:
+possible secret in staged changes); committing
+the version that reads the key from the
+environment returned exit 0 (allowed).
+
+Revert, reset and rollback (tested)
+
+6 · Git & GitHub Workflow
+
+Goal
+
+Command
+
+Safe on shared
+branches?
+
+discard local edits
+
+git restore file
+
+n/a
+
+undo a commit, keep
+history
+
+git revert HEAD
+
+yes
+
+move the branch back
+
+git reset --hard HEAD~1
+
+no: rewrites history
+
+recover 'lost' commits
+
+git reflog then git reset --hard
+
+local
+
+<id>
+
+Example. Tested: after reset --hard HEAD~1 the file was back to x = 2; the lost
+commit was still in the reflog (True); resetting to it restored x = 3. A git revert
+created 'Revert "merge: combine greeting changes"'.
+
+AI-assisted Git operations
+
+6 · Git & GitHub Workflow
+
+Task
+
+What the agent does well
+
+Your check
+
+commit messages
+
+summarises the diff in Conventional
+Commits style
+
+does it match the real change?
+
+PR descriptions
+
+what/why/how tested/risks
+
+claims verified by checks
+
+conflict resolution
+
+proposes a merge of both sides
+
+read it; run tests
+
+history search
+
+git log/blame to explain why code
+changed
+
+open the cited commits
+
+cleanup
+
+rebase, squash, branch deletion
+
+never on shared branches; keep a
+backup branch
+
+destructive
+commands
+
+can run reset --hard, force push if
+allowed
+
+deny or require approval
+
+Restrict risky Git commands in the agent's permissions: force push, reset --hard, branch
+deletion, history rewriting.
+
+Reviewing AI-generated changes before committing (tested gate)
+
+6 · Git & GitHub Workflow
+
+git commit
+
+Agent change
+
+Gate
+
+Green?
+
+code + tests
+
+ruff, mypy, pytest
+
+all pass
+
+refuse + feed back
+
+faulty version: NOT committed: ruff, mypy, pytest failed
+correct version: committed ('feat: add discount calculation')
+
+Verify first, then commit
+
+Check
+
+Why
+
+git diff --stat : expected files only?
+
+catch unrelated edits
+
+no deleted or weakened tests
+
+agents may 'fix' failures that way
+
+no secrets, no new dependencies
+
+security, supply chain
+
+lint, types, tests green
+
+objective evidence
+
+you understand every line
+
+you are accountable
+
+GitHub collaboration workflow and cheat sheet
+GitHub feature
+
+Use
+
+Issues
+
+track tasks and bugs; link
+PRs
+
+Pull requests
+
+review and merge
+
+Branch
+protection
+
+required checks and
+reviews; no force push
+
+CODEOWNERS
+
+automatic reviewers by
+path
+
+Actions
+
+CI on every PR
+
+Releases / tags
+
+versioned deliveries
+
+6 · Git & GitHub Workflow
+
+git switch -c feature/x
+branch
+git add -p && git commit -m
+"feat: ..."
+git push -u origin feature/x
+then open a PR
+git fetch && git rebase origin/
+main
+# private branches
+git restore file | git revert <id> |
+git reflog
+
+IN THIS SECTION
+Initial Project Prompt
+Providing Project Context
+
+Asking AI to Read PRD, TRD and AGENTS.md
+Reviewing the Architecture and Plan
+Generating Project Structure
+Creating and Assigning Tasks
+Using Skills During Development
+Implementing One Task at a Time
+Testing and Reviewing Changes
+Updating Tasks and Documentation
+Git Commits After Verified Changes
+
+Starting Vibe Coding with AI
+Agents
+Run the first sessions step by step.
+
+Initial project prompt
+We are starting a new project. Read
+docs/PRD.md, docs/TRD.md and
+AGENTS.md first.
+Do not write code yet.
+1. Summarise the product, users and
+scope in 5 bullets.
+2. List anything unclear,
+contradictory or missing (questions
+for me).
+3. Propose the project structure and
+an implementation plan in phases.
+Wait for my approval before changing
+any file.
+
+7 · Starting Vibe Coding with AI Agents
+
+• The first prompt is about
+understanding and planning, not
+code
+• Tell the agent which files to read,
+what to produce, and to stop and
+wait
+• Ask it to list questions and
+assumptions: cheap now, expensive
+later
+• Keep a reusable template for new
+projects
+
+Providing project context
+
+7 · Starting Vibe Coding with AI Agents
+
+Give the agent
+
+How
+
+the definition files
+
+PRD.md, TRD.md, architecture.md, features.md (referenced by path)
+
+the rules
+
+AGENTS.md (loaded automatically) and relevant skills
+
+the current state
+
+tasks.md, SESSION_NOTES.md, git log, failing test output
+
+the task
+
+task id, acceptance criteria, files likely involved
+
+constraints
+
+stack, versions, 'no new dependencies', protected files
+
+• Reference files by path instead of
+pasting; the agent can read them
+• Context is a budget: give what the
+task needs, not the whole repository
+
+Good context beats long prompts:
+files in the repository are context that
+persists across sessions.
+
+Asking AI to read PRD, TRD and AGENTS.md
+
+1. Prompt: 'Read docs/PRD.md, docs/
+TRD.md and AGENTS.md. Summarise in
+your own words: goal, users, stack,
+rules, and the definition of done.'
+2. Compare the summary with the files:
+errors reveal what the agent will get
+wrong
+3. Ask: 'Which requirements are
+ambiguous? Which would you
+implement first and why?'
+4. Fix the files (not just the chat) where
+the summary was wrong or unclear
+
+7 · Starting Vibe Coding with AI Agents
+
+Summary shows
+
+Action
+
+wrong stack or
+version
+
+make the TRD explicit
+
+invented
+requirement
+
+mark it out of scope
+
+ignored rule
+
+move it higher / make it
+concrete in AGENTS.md
+
+good grasp
+
+proceed to the plan
+
+Reviewing the architecture and plan
+
+7 · Starting Vibe Coding with AI Agents
+
+Review question
+
+Red flag
+
+does the structure match architecture.md and the
+TRD?
+
+new frameworks or layers nobody asked
+for
+
+is every PRD feature covered, and nothing extra?
+
+missing FR ids; scope creep
+
+are phases small, ordered by dependency and risk?
+
+everything in one big step
+
+are tests, docs and CI in the plan?
+
+'add tests later'
+
+are risky parts (auth, payments, data) flagged?
+
+silent assumptions
+
+can you explain every component?
+
+magic you do not understand
+
+Approve the plan, not the code: changing a plan costs minutes; changing
+generated code costs hours.
+
+Generating project structure
+shop/
+AGENTS.md README.md
+tasks.md .gitignore .env.example
+pyproject.toml
+docs/PRD.md docs/TRD.md
+src/shop/__init__.py src/shop/
+pricing.py
+tests/test_pricing.py
+
+7 · Starting Vibe Coding with AI Agents
+
+• Prompt: 'Create the folder structure and
+empty files from architecture.md. No
+business logic yet.
+Add .gitignore, .env.example, README
+and CI skeleton.'
+• Check against the architecture; commit
+the scaffold as one commit
+• Tested scaffold: pyproject.toml, src/
+shop/__init__.py, src/shop/pricing.py,
+tests/test_pricing.py
+• Run the quality gates on the empty
+scaffold so they are green from day one
+
+Creating and assigning tasks
+1. Prompt: 'Use the plan-feature skill.
+Create tasks.md from the approved plan:
+ids, dependencies, FR ids, acceptance
+criteria.'
+2. Check coverage: every FR has a task
+(tested scan finds FR-4 missing in the
+sample)
+3. Check order: dependency graph has no
+cycles (tested), first runnable task is
+clear
+4. Assign: one owner and one agent
+session per task; independent tasks may
+run in parallel branches
+
+7 · Starting Vibe Coding with AI Agents
+
+- [ ] T1 Add discount_percent column +
+migration [FR-1]
+- [ ] T2 Service: apply_discount
+(depends: T1) [FR-1..FR-3]
+- [ ] T3 API endpoint (depends: T2)
+[FR-1]
+
+Assignment = who is accountable: a person,
+even when an AI agent does the typing.
+
+Using skills during development
+
+7 · Starting Vibe Coding with AI Agents
+
+plan-feature
+
+implement-task
+
+write-tests
+
+debug-failure
+
+review-changes
+
+PRD item > tasks
+
+one task, rules
+
+edge cases
+
+trace > fix
+
+diff before commit
+
+each skill: name + description (always visible) > instructions (on match) > scripts and references (on demand)
+tested: 5 of 6 sample requests activated the right skill; 'book a flight' activated none
+
+Pick the skill that matches the step
+
+Step
+
+Prompt
+
+Skill
+
+plan
+
+'Break feature F-1 into tasks'
+
+plan-feature
+
+build
+
+'Implement T2'
+
+implement-task
+
+test
+
+'Add edge-case tests for T2'
+
+write-tests
+
+failure
+
+'The test fails: here is the trace'
+
+debug-failure
+
+before commit
+
+'Review the diff'
+
+review-changes
+
+Name the skill in the prompt, or rely on its description to activate it (tested matching earlier).
+
+Implementing one task at a time
+
+7 · Starting Vibe Coding with AI Agents
+
+Context
+
+Plan
+
+Structure
+
+Tasks
+
+PRD, TRD, AGENTS.md
+
+review + approve
+
+scaffold
+
+tasks.md
+
+REPEAT FOR EACH TASK
+1 Implement
+
+2 Test
+
+3 Review
+
+4 Update
+
+5 Commit
+
+one task
+
+tests, lint, types
+
+read the diff
+
+tasks.md, docs
+
+only if green
+
+small loops keep every change reviewable and reversible
+Small loops keep changes reviewable
+Implement T2 from tasks.md following AGENTS.md.
+First list the files you will change and the tests you will
+add.
+Wait for my OK. Then implement, run the checks, and report
+results.
+Do not touch other files or add dependencies.
+
+• One task, one branch, one session: small diffs you can read
+• Stop and ask when requirements are unclear
+• If the task grows, split it in tasks.md
+
+Testing and reviewing changes (tested)
+Correct
+change
+
+Gate
+
+Faulty change
+
+ruff
+
+1 finding: unused
+import
+
+clean
+
+mypy -strict
+
+1 error: wrong
+return type
+
+clean
+
+pytest
+
+3 passed, 2 failed
+
+5 passed
+
+coverage
+
+100% (while tests
+fail)
+
+100%
+
+7 · Starting Vibe Coding with AI Agents
+
+• Ask the agent to run the checks and
+show the output: do not accept
+'tests pass' without evidence
+• Then review the diff yourself: scope,
+unrelated edits, deleted tests,
+secrets
+• Coverage does not prove
+correctness (tested: 100% with
+failing tests)
+
+Updating tasks and documentation
+
+7 · Starting Vibe Coding with AI Agents
+
+After a verified task
+
+Update
+
+tasks.md
+
+status to done; add follow-up tasks found
+
+docs (README, API docs, architecture.md)
+
+behaviour that changed
+
+CHANGELOG.md
+
+user-visible change under [Unreleased]
+
+ADR
+
+any significant decision
+
+SESSION_NOTES.md
+
+done, next, decisions, open questions
+
+TODO.md
+
+ideas and tech debt noticed
+
+Make these updates part of the task's definition of done and part of the same
+commit: documentation drifts when it is 'later'.
+
+Git commits after verified changes (tested)
+
+7 · Starting Vibe Coding with AI Agents
+
+git commit
+
+Agent change
+
+Gate
+
+Green?
+
+code + tests
+
+ruff, mypy, pytest
+
+all pass
+
+refuse + feed back
+
+faulty version: NOT committed: ruff, mypy, pytest failed
+correct version: committed ('feat: add discount calculation')
+
+Commit only when the gate is green
+
+• Commit after the checks pass and you have reviewed the diff
+• One logical change per commit; message in Conventional
+Commits style
+• Tested gate: faulty version NOT committed: ruff, mypy,
+pytest failed; correct version committed as 'feat: add
+discount calculation'
+
+• Push the feature branch and open a PR for review
+• Never commit failing or unreviewed agent output 'to fix
+later'
+
+A first session, step by step
+
+7 · Starting Vibe Coding with AI Agents
+
+# Step
+
+Output
+
+1 write idea; agent interviews you
+
+answers,
+assumptions
+
+2 draft and review PRD, TRD, architecture, features, flows, acceptance
+criteria
+
+docs/ files
+
+3 write AGENTS.md and config files; git init; first commit
+
+rules + scaffold
+
+4 agent reads files and proposes a plan; you review
+
+approved plan.md
+
+5 generate tasks.md with dependencies and criteria
+
+task list
+
+6 T1: implement, test, review diff, update tasks/docs, commit
+
+first verified commit
+
+7 write session notes; push branch; open PR
+
+resumable state
+
+Repeat step 6 for each task.
+
+Common vibe-coding mistakes and fixes
+
+7 · Starting Vibe Coding with AI Agents
+
+Mistake
+
+Fix
+
+no written spec; prompts only in chat
+
+PRD, TRD, tasks in the repo
+
+huge tasks and huge diffs
+
+one small task per session and branch
+
+accepting code without running checks
+
+gates first, then review the diff
+
+no instruction file; agent guesses conventions
+
+AGENTS.md with commands and rules
+
+state only in chat memory
+
+tasks.md and session notes
+
+secrets in prompts or commits
+
+.env ignored, hook, scanners
+
+weakened or deleted tests
+
+protect tests; review test diffs
+
+too many new dependencies
+
+rule: ask first; verify packages
+
+IN THIS SECTION
+
+Project start checklist
+
+Quick revision
+
+Quick Reference
+
+One-page references for revision.
+
+Project start checklist
+
+8 · Quick Reference
+
+Stage
+
+Checklist
+
+define
+
+PRD with FR ids, TRD, architecture, features, user flows, acceptance criteria;
+reviewed by you
+
+instruct
+
+AGENTS.md (commands, rules, limits); tool files point to it; no vague rules
+
+skills
+
+plan, implement, test, debug, review skills with clear descriptions; scripts reviewed
+
+plan
+
+plan.md approved; tasks.md with dependencies, criteria, FR coverage; no cycles
+
+configure README, .env.example, .gitignore, pyproject/package.json,
+Dockerfile, .editorconfig, CI workflow
+git
+
+init with .gitignore first; feature branches; PRs; secret hook; protected main
+
+build
+
+one task at a time; checks green; diff reviewed; docs and tasks updated; commit
+
+resume
+
+session notes written; decisions in ADRs
+
+Quick revision: one-line answers (1/2)
+
+8 · Quick Reference
+
+Question
+
+Short answer
+
+PRD vs TRD?
+
+What and why vs how, technically.
+
+Why acceptance criteria?
+
+Testable conditions the agent can verify.
+
+AGENTS.md?
+
+Repo file with commands, conventions and rules for coding
+agents.
+
+CLAUDE.md / GEMINI.md / copilotinstructions.md?
+
+Tool-specific files: keep thin and point to AGENTS.md.
+
+Instruction precedence?
+
+Nearest, most specific wins; safety rules on top.
+
+What is a skill?
+
+A folder with SKILL.md (name, description, steps) plus optional
+scripts and references.
+
+Progressive disclosure?
+
+Metadata always, instructions on match, resources on demand.
+
+tasks.md vs plan.md vs TODO.md?
+
+Checklist of planned work vs approach and phases vs loose notes.
+
+Preserve context across sessions?
+
+Files: tasks.md, session notes, ADRs, CHANGELOG.
+
+Quick revision: one-line answers (2/2)
+
+8 · Quick Reference
+
+Question
+
+Short answer
+
+Git vs GitHub?
+
+Version control tool vs hosting and collaboration platform.
+
+Feature branch
+workflow?
+
+One branch per task, PR to main, merge, delete branch.
+
+Merge vs rebase?
+
+Merge commit keeps history; rebase replays commits linearly (private
+branches).
+
+Revert vs reset?
+
+Revert adds an undo commit (safe); reset --hard rewrites history (reflog can
+recover).
+
+Protect secrets?
+
+.env ignored, .env.example, pre-commit hook, CI scan; rotate if leaked.
+
+Review AI changes
+how?
+
+git diff --stat, read patch, run lint/types/tests, check scope and secrets.
+
+First prompt?
+
+Read the files, summarise, list questions, propose plan, wait for approval.
+
+Work pattern?
+
+One task: implement, test, review, update tasks/docs, commit if green.
+
+When to commit?
+
+After verification, as one logical change.

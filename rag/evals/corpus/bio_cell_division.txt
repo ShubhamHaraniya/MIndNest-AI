@@ -1,0 +1,17 @@
+Cell Division: Study Notes
+
+The cell cycle has two main parts: interphase, when the cell grows and copies its DNA, and the mitotic phase, when the nucleus and cytoplasm divide. Interphase is divided into G1, when the cell grows and carries out its normal work, S, when the DNA is replicated, and G2, when the cell prepares to divide. Most of the cycle is spent in interphase.
+
+Mitosis produces two genetically identical daughter cells, each with the same number of chromosomes as the parent. It has four stages in order: prophase, metaphase, anaphase and telophase. In prophase the chromosomes condense and the nuclear envelope breaks down. In metaphase the chromosomes line up along the middle of the cell. In anaphase the sister chromatids are pulled apart to opposite poles, and in telophase two new nuclei form.
+
+Cytokinesis is the division of the cytoplasm that usually follows mitosis. In animal cells a ring of protein pinches the cell in two, forming a cleavage furrow. In plant cells a cell plate forms in the middle and grows outwards to become the new cell wall.
+
+Meiosis is the division that makes gametes. It has two rounds of division and produces four genetically different cells, each with half the number of chromosomes of the parent cell. In humans a body cell has 46 chromosomes and each gamete has 23. Meiosis halves the chromosome number so that fertilisation restores it.
+
+Crossing over takes place in prophase I of meiosis, when homologous chromosomes pair up and exchange segments. Together with the random way in which the pairs line up in metaphase I, it produces new combinations of alleles, which is the reason gametes differ from each other.
+
+Mitosis and meiosis differ in several ways. Mitosis has one division and meiosis has two. Mitosis gives two identical diploid cells for growth and repair, while meiosis gives four different haploid cells for reproduction. Crossing over happens only in meiosis.
+
+Cell cycle checkpoints stop the cycle when something is wrong. The G1 checkpoint checks cell size and DNA damage, the G2 checkpoint checks that the DNA has been copied correctly, and the spindle checkpoint in metaphase checks that every chromosome is attached to the spindle. The protein p53 halts the cycle when DNA is damaged.
+
+Cancer is uncontrolled cell division that occurs when checkpoint genes are mutated. A mutation in the gene for p53 is found in about half of all human cancers. Cancer cells ignore signals to stop dividing and can spread to other tissues through the blood.

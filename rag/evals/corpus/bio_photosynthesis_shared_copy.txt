@@ -1,0 +1,15 @@
+Photosynthesis: Lecture Slides Text (copied from a classmate)
+
+Photosynthesis is the process by which green plants, algae and some bacteria convert light energy into chemical energy stored in glucose. The overall equation is 6CO2 + 6H2O + light energy -> C6H12O6 + 6O2. In plants the process takes place inside chloroplasts, structures that contain the green pigment chlorophyll.
+
+A chloroplast is bounded by an outer and an inner membrane that enclose the stroma, a liquid-filled space where sugars are built. Floating in the stroma are stacks of flattened sacs called thylakoids, and one stack is called a granum. The thylakoid membrane carries the photosystems and the ATP synthase enzyme, and the space inside a thylakoid is the lumen.
+
+The light-dependent reactions occur in the thylakoid membrane. Photosystem II absorbs light at a reaction centre called P680 and splits water, a step called photolysis, which releases oxygen, protons and electrons. The electrons travel down an electron transport chain to Photosystem I, whose reaction centre is called P700. At the end of the chain NADP+ is reduced to NADPH.
+
+As electrons move along the chain, protons are pumped into the thylakoid lumen and build a proton gradient. The protons flow back out through ATP synthase, which makes ATP from ADP and phosphate in a process called photophosphorylation. The oxygen released by photosynthesis comes from water, not from carbon dioxide.
+
+The Calvin cycle, also known as the light-independent reactions, takes place in the stroma. It has three phases: carbon fixation, reduction and regeneration. In carbon fixation the enzyme RuBisCO attaches CO2 to a five-carbon sugar, ribulose bisphosphate (RuBP), forming an unstable six-carbon compound that splits at once into two molecules of 3-phosphoglycerate (3-PGA).
+
+In the reduction phase, ATP and NADPH from the light reactions turn 3-PGA into glyceraldehyde 3-phosphate (G3P). For every three CO2 molecules fixed, six G3P molecules are made, but only one leaves the cycle to build glucose; the other five are used to regenerate RuBP. Making one glucose therefore takes six turns of the cycle, 18 ATP and 12 NADPH.
+
+Three main factors that limit the rate of photosynthesis: light intensity, carbon dioxide concentration and temperature. At low light the rate rises in proportion to light intensity. At high light the rate levels off because another factor, usually CO2 or temperature, has become limiting. Most Calvin cycle enzymes work best between 25 and 35 degrees Celsius and are denatured above about 45 degrees Celsius.

@@ -1,0 +1,6743 @@
+1 Fine-Tuning Fundamentals
+2 Fine-Tuning Data Preparation
+
+LLM Fine-Tuning
+Core Syllabus
+
+3 PEFT: LoRA and QLoRA
+4 SFT Training
+5 Model Evaluation
+6 Preference Alignment
+7 DPO: Direct Preference Optimization
+8 Reward Modeling
+9 RLHF: Reinforcement Learning from Human
+Feedback
+
+From supervised fine-tuning and LoRA/QLoRA to DPO, reward
+modelling, RLHF, PPO, GRPO and deployment: theory, mathematics,
+worked numbers and code.
+
+10 PPO: Proximal Policy Optimization
+11 GRPO: Group Relative Policy Optimization
+12 Deployment
+13 Putting It Together
+
+12 sections · slides · formulas with numerical examples · illustrative code (verify library versions)
+
+IN THIS SECTION
+
+Pre-training vs fine-tuning
+Supervised fine-tuning (SFT)
+Instruction tuning
+Full fine-tuning vs PEFT
+
+Fine-Tuning Fundamentals
+What fine-tuning changes, why we do it, and what it costs.
+
+Where fine-tuning fits
+
+1 · Fine-Tuning Fundamentals
+
+Pre-training
+
+SFT
+
+Alignment
+
+Deployment
+
+next-token prediction
+
+instruction tuning
+
+RLHF · DPO · GRPO
+
+merge · serve
+
+trillions of raw tokens
+
+10^3 to 10^6 curated examples
+
+preference pairs or verifiable rewards
+
+adapter or merged weights
+
+base model: fluent, not helpful
+
+follows instructions and formats
+
+safer, preferred, better reasoning
+
+API, UI, batch jobs
+
+$$$$ weeks, thousands of GPUs
+
+minutes to hours, 1 GPU (LoRA)
+
+hours to days
+
+latency, throughput, cost
+
+This syllabus covers the last three stages: SFT (sections 1-5), preference alignment (6-11) and deployment (12)
+The modern LLM pipeline: this syllabus covers SFT, alignment and deployment
+
+• Base model: predicts the next token; knows a lot, follows
+nothing
+• SFT: teaches the model to answer in the desired format
+• Alignment: teaches preferences that are hard to
+demonstrate
+
+• Each stage starts from the previous checkpoint
+• Cost falls sharply after pre-training; data quality matters
+more and more
+• Most teams do SFT (often LoRA); alignment when
+behaviour needs shaping
+
+Pre-training: learning language from raw text
+• Objective: predict the next token
+given all previous tokens (selfsupervised, no labels)
+• Data: web, books, code, papers:
+trillions of tokens
+• Result: a base model with broad
+knowledge and skills, but it only
+continues text
+• Training cost scales with parameters N
+and tokens D
+
+1 · Fine-Tuning Fundamentals
+
+Example. N = 7e9 parameters, D = 2e12 tokens:
+6 x 7e9 x 2e12 = 8.4e22 FLOPs. At an assumed
+400 TFLOP/s effective per GPU that is 2.1e8
+GPU-seconds, about 58,000 GPU-hours
+(illustrative).
+
+A base model is not an assistant
+Prompt:
+What is the capital of France?
+Base model continues the pattern:
+What is the capital of Germany?
+What is the capital of Spain?
+...
+
+• It has the knowledge, but nobody told it
+to answer
+• Fine-tuning changes behaviour, not
+(mainly) knowledge
+
+1 · Fine-Tuning Fundamentals
+
+Base model After SFT
+
+Follows
+instructions
+
+rarely
+
+yes
+
+Stops after
+answering
+
+no (keeps
+going)
+
+yes (EOS token)
+
+Uses a chat
+format
+
+no
+
+yes
+
+Refuses unsafe
+requests
+
+no
+
+partly (then
+alignment)
+
+Knowledge
+
+broad
+
+unchanged
+mostly
+
+Fine-tuning: continue training on your data
+• Start from pre-trained weights θ₀, train
+further on a small, targeted dataset
+• Same next-token loss, but computed on
+your examples
+• Much smaller learning rate than pretraining (about 1e-5 for full FT, 1e-4 to
+2e-4 for LoRA)
+• Hours on one GPU instead of weeks on
+thousands
+
+1 · Fine-Tuning Fundamentals
+
+Fine-tune to change...
+
+Good fit?
+
+Output format (JSON, tone,
+structure)
+
+yes
+
+Task skill (classification,
+extraction, style)
+
+yes
+
+Domain language and
+terminology
+
+yes (with enough
+data)
+
+Tool-calling behaviour
+
+yes
+
+Facts that change often
+
+no: use RAG
+
+Private documents as a
+knowledge base
+
+usually RAG
+
+Supervised fine-tuning (SFT)
+• Data: pairs of (prompt x, desired
+response y) written or curated by
+humans or strong models
+• Objective: maximise the likelihood of the
+response given the prompt
+• Loss only on response tokens; the
+prompt is context
+
+1 · Fine-Tuning Fundamentals
+
+Example. Response tokens with probabilities
+0.5, 0.25, 0.1, 0.8: NLL = 0.693, 1.386, 2.303,
+0.223. Mean loss = 1.151, perplexity =
+e^1.151 = 3.16.
+
+SFT versus pre-training
+
+1 · Fine-Tuning Fundamentals
+
+Pre-training
+
+Supervised fine-tuning
+
+Data size
+
+trillions of tokens
+
+10^3 to 10^6 examples
+
+Data source
+
+raw web, books, code
+
+curated (prompt, response) pairs
+
+Loss on
+
+every token
+
+response tokens only (masked prompt)
+
+Learning rate
+
+about 3e-4 peak
+
+1e-5 (full) to 2e-4 (LoRA)
+
+Epochs
+
+about 1 over the data
+
+1 to 3 (more risks overfitting)
+
+Hardware
+
+thousands of GPUs
+
+1 GPU to a small node
+
+Goal
+
+general language ability
+
+behaviour, format, skill
+
+Typical cost
+
+weeks, millions of USD
+
+minutes to hours
+
+Instruction tuning: SFT on instructions
+• Fine-tune on many tasks phrased as
+instructions so the model generalises to
+new instructions
+• Landmarks (verify details): FLAN / T0
+(multi-task instruction data), InstructGPT
+(human demonstrations + RLHF), SelfInstruct / Alpaca (52k model-generated
+examples), LIMA (about 1,000 curated
+examples)
+• Superficial alignment hypothesis (LIMA):
+most knowledge comes from pre-training;
+a small, high-quality set teaches style and
+format
+
+1 · Fine-Tuning Fundamentals
+
+{"instruction": "Summarise in one
+sentence.",
+"input": "LoRA adds small trainable
+matrices ...",
+"output": "LoRA fine-tunes a model by
+training
+small low-rank matrices."}
+
+Diversity and quality beat volume. 1,000
+excellent, varied examples often beat 50,000
+noisy ones.
+
+Full fine-tuning vs PEFT
+
+1 · Fine-Tuning Fundamentals
+
+Full fine-tuning
+
+PEFT (LoRA / QLoRA)
+
+Trainable parameters
+
+all (100%)
+
+about 0.1% to 1%
+
+GPU memory (7B)
+
+about 112 GB for training state
+
+14 GB (LoRA), under 4 GB weights (QLoRA)
+
+Checkpoint per task
+
+full model (14 GB in fp16)
+
+adapter: tens of MB
+
+Training speed
+
+slowest (all gradients)
+
+faster, fewer optimizer states
+
+Quality
+
+best ceiling on large data
+
+close to full FT on most tasks
+
+Forgetting risk
+
+higher
+
+lower (base weights frozen)
+
+Serving many tasks
+
+one model per task
+
+one base + swappable adapters
+
+Merging
+
+n/a
+
+merge adapter into base for zero overhead
+
+Why full fine-tuning is memory-hungry
+Per parameter
+
+Bytes
+
+Weights (fp16/bf16)
+
+Gradients (fp16/bf16)
+
+fp32 master weights
+
+Adam first moment m (fp32)
+
+Adam second moment v (fp32)
+
+Total
+
+1 · Fine-Tuning Fundamentals
+
+Full fine-tuning (AdamW, mixed precision)
+
+112.0 GB
+LoRA (fp16 base)
+
+14.1 GB
+QLoRA (4-bit NF4 base)
+
+3.7 GB
+weights + gradients + optimizer states, activations excluded (illustrative)
+
+Approximate training-state memory for a 7B model
+
+• 7B model: 7e9 x 16 B = 112 GB
+• 13B: 208 GB; 70B: 1.12 TB
+• Activations come on top (batch, sequence
+length)
+
+The PEFT family
+
+1 · Fine-Tuning Fundamentals
+
+Method
+
+Idea
+
+Notes
+
+LoRA
+
+add low-rank update W + BA to chosen weights
+
+most popular; mergeable; no
+inference overhead
+
+QLoRA
+
+LoRA on a 4-bit quantised frozen base
+
+fine-tune large models on one GPU
+
+Adapters (Houlsby)
+
+small bottleneck layers inserted in each block
+
+adds inference latency
+
+Prefix tuning
+
+learn virtual key/value tokens per layer
+
+uses context length
+
+Prompt tuning / Ptuning
+
+learn soft prompt embeddings at the input
+
+works best at large scale
+
+(IA)^3
+
+learn per-channel scaling vectors
+
+very few parameters
+
+DoRA, LoRA+, rsLoRA,
+LoftQ
+
+LoRA refinements (weight decomposition, learning
+rates, scaling, init)
+
+incremental gains (verify)
+
+LoRA dominates in practice because the update can be merged into the weights after training: the deployed
+model is as fast as the base model.
+
+Should you fine-tune? Decision guide
+1. Prompting first: clear instructions and
+examples (few-shot). Cheapest and
+fastest.
+2. RAG if the problem is missing or changing
+knowledge.
+3. SFT if you need consistent format, tone, a
+task skill, or shorter prompts at scale.
+4. Preference tuning (DPO/RLHF) if outputs
+are acceptable but not preferred, or for
+safety behaviour.
+5. RL with verifiable rewards (GRPO) for
+reasoning and checkable tasks.
+
+1 · Fine-Tuning Fundamentals
+
+Do not fine-tune to add facts that change
+weekly, to fix a prompt you have not tried to
+improve, or without an evaluation set to
+prove it helped.
+Signal
+
+Action
+
+Needs the latest documents
+
+RAG
+
+Ignores formatting rules
+
+SFT
+
+Long few-shot prompts at huge volume SFT (cost)
+Answers fine, tone off
+
+SFT / DPO
+
+Catastrophic forgetting and how to limit it
+• Training on narrow data can overwrite
+general abilities (reasoning, safety, other
+languages)
+• Symptoms: big drop on general
+benchmarks, odd behaviour outside the
+target task
+• Mitigations:
+• lower learning rate, fewer epochs
+• LoRA (base weights frozen) with a
+modest rank
+• mix in general instruction data (replay,
+e.g. 10-30%)
+• early stopping on a validation set
+
+1 · Fine-Tuning Fundamentals
+
+Practice. Always run a small regression suite
+before and after tuning: your task metric, a
+general benchmark (e.g. MMLU subset), a
+safety/refusal check and a format check.
+
+PEFT is not immune: a high rank, high
+learning rate and many epochs can still
+forget.
+
+Section 1: key takeaways
+• Base models continue text; fine-tuning
+changes behaviour
+• SFT = next-token loss on response
+tokens of (prompt, response) pairs
+• Instruction tuning: many tasks, diverse
+and high quality
+• Full FT costs about 16 bytes per
+parameter of training state
+
+1 · Fine-Tuning Fundamentals
+
+• PEFT trains about 0.1% to 1% of
+parameters, stores adapters, forgets less
+• Try prompting and RAG before finetuning
+• Always keep an evaluation set and a
+regression suite
+• Next: preparing the data (the highestleverage step)
+
+IN THIS SECTION
+
+Dataset formatting (JSONL)
+Tokenization
+Chat templates
+Data cleaning
+Training / validation split
+
+Fine-Tuning Data
+Preparation
+Data quality and formatting decide the result more than any
+hyper-parameter.
+
+Four dataset shapes
+
+2 · Fine-Tuning Data Preparation
+
+Raw data
+
+Clean
+
+Format
+
+Tokenise
+
+logs, docs, synthetic
+
+dedupe, filter, PII
+
+JSONL + chat template
+
+ids, mask, pack
+
+Split
+train
+val
+test
+
+The data preparation pipeline
+
+Type
+
+Fields
+
+Used for
+
+Completion
+
+text
+
+continued pre-training, simple SFT
+
+Instruction
+
+instruction , input , output
+
+classic instruction tuning
+
+Conversational
+
+messages : [{role, content}, ...]
+
+chat SFT (most common now)
+
+Preference
+
+prompt , chosen , rejected
+
+reward models, DPO
+
+Prompt-only
+
+prompt (+ answer or checker)
+
+RL / GRPO with rewards
+
+JSONL: one JSON object per line
+{"messages": [
+{"role": "system", "content": "You are a support
+bot."},
+{"role": "user", "content": "Where is my order
+A1029?"},
+{"role": "assistant", "content": "It shipped on
+Monday ..."}
+{"messages": [ ... next example ... ]}
+{"prompt": "Explain LoRA in one line.",
+"chosen": "LoRA trains small low-rank
+matrices...",
+"rejected": "LoRA is a kind of radio technology."}
+
+2 · Fine-Tuning Data Preparation
+
+• One object per line: streamable, appendable, easy
+to shuffle and split
+• UTF-8, no trailing commas, no comments
+• Consistent schema: every line has the same keys
+and roles
+• Validate before training: parse each line, check
+roles alternate (user then assistant), non-empty
+content, length limits
+• Keep an id and source field for traceability and
+de-duplication
+from datasets import load_dataset
+ds = load_dataset("json",
+data_files="train.jsonl", split="train")
+print(ds[0]["messages"][-1]["role"])
+# assistant
+
+Quality beats quantity
+• LIMA: about 1,000 carefully curated
+examples gave strong instruction
+following (verify exact results)
+• Noisy or contradictory examples teach
+noise
+• What high quality means: correct,
+consistent style, diverse prompts,
+realistic inputs, complete answers, right
+length
+• Prefer fewer examples you have
+reviewed over many you have not
+
+2 · Fine-Tuning Data Preparation
+
+Goal
+
+Rough example
+count*
+
+Style / tone / format
+
+100 to 1,000
+
+Task skill (extraction,
+classification)
+
+1,000 to 10,000
+
+Domain adaptation
+
+10,000 to 100,000+
+
+General instruction
+following
+
+1,000 curated to
+100,000+
+
+Preference tuning (DPO)
+
+5,000 to 100,000
+pairs
+
+*Guidance only: depends on task difficulty and
+model. Start small, evaluate, scale where the
+learning curve says it helps.
+
+Tokenization: text becomes integers
+• Models read tokens (sub-words), not
+characters or words
+• Algorithms: BPE, WordPiece, Unigram;
+vocabulary 32k to 256k tokens
+• Roughly 0.75 English words per token;
+other scripts need 2 to 5x more tokens
+• Training tokens = examples x average
+tokens per example: this sets cost and
+time
+
+2 · Fine-Tuning Data Preparation
+
+text:
+"Fine-tuning is fun"
+tokens: ["Fine", "-", "tuning", " is", "
+fun"]
+# illustrative
+ids:
+[ 9374, 12,
+31503,
+374,
+2523]
+# illustrative
+# BOS / EOS special tokens frame the
+sequence
+
+Example. 10,000 examples x 600 tokens =
+6.0e6 tokens per epoch; 3 epochs = 18e6
+tokens. A 7B model trains at roughly 2,000 to
+4,000 tokens/s on one modern GPU with
+LoRA (varies widely), so about 1.5 to 3 hours.
+
+Tokenizer pitfalls that break fine-tuning
+
+2 · Fine-Tuning Data Preparation
+
+Pitfall
+
+Effect
+
+Fix
+
+Using a different tokenizer
+than the model
+
+garbage training
+
+load the tokenizer from the same checkpoint
+
+No EOS token at the end of
+responses
+
+model never learns to stop
+
+ensure the template appends EOS (e.g. <|
+im_end|> )
+
+Pad token missing (set = EOS) padding counted in the loss or
+masks wrong
+
+set pad_token ; mask pad labels with -100
+
+Padding side
+
+wrong for generation (left) vs
+training (right)
+
+right-pad for training, left-pad for batch
+generation
+
+Double BOS
+
+extra token, slight shift
+
+template adds BOS: tokenise with
+add_special_tokens=False
+
+Truncation cuts the answer
+
+learns incomplete answers
+
+filter long examples instead of silently cutting
+
+New special tokens added
+
+random embeddings
+
+resize embeddings and train them (or avoid)
+
+Chat templates: one format for training and inference
+
+2 · Fine-Tuning Data Preparation
+
+• A chat template turns a list of messages
+into the exact token string the model was
+trained on
+• Each model family has its own special
+tokens and roles
+• Stored with the tokenizer (Jinja
+template); use apply_chat_template
+• Train and serve with the same template,
+or quality collapses
+
+# ChatML style
+<|im_start|>system
+You are helpful.<|im_end|>
+<|im_start|>user
+Hi<|im_end|>
+<|im_start|>assistant
+Hello!<|im_end|>
+# Llama-3 style
+<|begin_of_text|><|start_header_id|>user<|
+end_header_id|>
+Hi<|eot_id|><|start_header_id|>assistant<|
+end_header_id|>
+Hello!<|eot_id|>
+
+Applying a chat template
+
+2 · Fine-Tuning Data Preparation
+
+from transformers import AutoTokenizer
+tok = AutoTokenizer.from_pretrained("meta-llama/Llama-3.1-8B-Instruct")
+model
+
+# same checkpoint as the
+
+messages = [{"role": "user", "content": "Where is order A1029?"},
+{"role": "assistant", "content": "It shipped on Monday."}]
+# TRAINING: full conversation, no generation prompt
+text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=False)
+# INFERENCE: prompt only, plus the header that starts the assistant turn
+prompt = tok.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True)
+
+• add_generation_prompt=True appends the
+assistant header so the model answers
+• System prompts: check how the template
+handles them (some models fold them into the
+first user turn)
+
+Typical bug: training with one template and
+prompting with another, or forgetting
+add_generation_prompt . Print one rendered
+example and read it.
+
+Loss masking: train on the answer only
+
+2 · Fine-Tuning Data Preparation
+
+<|user|>
+
+What
+
+is
+
+LoRA
+
+<|assistant|>
+
+Low
+
+-rank
+
+adapters
+
+<eos>
+
+-100
+
+-100
+
+-100
+
+-100
+
+-100
+
+-100
+
+train
+
+train
+
+train
+
+train
+
+train
+
+labels = input_ids with prompt positions set to -100 (ignored by cross-entropy)
+loss = mean cross-entropy over the green (response) tokens only
+Prompt tokens are ignored by the loss (label = -100)
+
+• Prompt tokens get label -100; cross-entropy ignores
+them
+• Why: we want the model to learn to produce
+answers, not to predict user questions
+• In TRL use the assistant-only loss option or a
+completion-only collator (names vary by version:
+verify)
+
+• Packing concatenates short examples to fill the
+context window: faster, but needs correct attention
+masks so examples do not attend to each other
+• Mask padding too
+• Check by decoding the unmasked labels of one batch
+
+Data cleaning checklist
+
+2 · Fine-Tuning Data Preparation
+
+Step
+
+What
+
+Tools / methods
+
+Validate format
+
+valid JSON, roles, non-empty, length limits
+
+schema check script
+
+Deduplicate
+
+exact and near-duplicates (leakage, memorisation) hash; MinHash + LSH; embeddings
+
+Filter quality
+
+too short/long, gibberish, repetition, refusals,
+boilerplate
+
+heuristics; perplexity filter; classifier; LLM
+judge
+
+Language /
+script
+
+keep target languages
+
+language ID
+
+PII and secrets
+
+emails, phone numbers, keys, personal data
+
+regex + NER; manual audit
+
+Safety / toxicity
+
+remove unsafe or off-policy content
+
+classifier; policy review
+
+Contamination
+
+remove overlap with test/benchmark data
+
+n-gram overlap checks
+
+Label noise
+
+wrong or inconsistent answers
+
+spot checks; disagreement analysis
+
+Always look at samples: read 50 random examples before training. It is the cheapest, highest-value check.
+
+Synthetic data and distillation
+• Use a stronger teacher model to
+generate responses (or prompts) for
+your domain
+• Patterns: Self-Instruct, evol-style prompt
+evolution, rejection sampling (generate
+several, keep the best by a verifier or
+judge), persona/seed-driven prompts
+• Add a verification step: tests, schema
+checks, a judge, or human review
+• Check licences and terms of use of the
+teacher model and sources
+
+2 · Fine-Tuning Data Preparation
+
+Risks: low diversity and style collapse, the
+teacher's mistakes become your labels,
+model collapse from training on your own
+outputs repeatedly, benchmark
+contamination.
+
+Mix synthetic data with real data,
+deduplicate aggressively, and measure on
+a human-written validation set.
+
+Training / validation / test split
+• Train 90-98% | validation 2-5% (min. a
+few hundred) | test frozen, touched
+once
+• Validation guides decisions (early
+stopping, hyper-parameters); test
+reports the final number
+• Split before augmentation, deduplication across sets, and any modelgenerated expansion
+• Fix the random seed; store the split
+indices
+
+2 · Fine-Tuning Data Preparation
+
+Split type
+
+Use when
+
+Random
+
+independent examples
+
+Group split (by user,
+document,
+conversation)
+
+examples from one
+source are correlated:
+avoids leakage
+
+Stratified
+
+imbalanced classes or
+task types
+
+Time-based
+
+the data drifts; test on the
+future
+
+Near-duplicates across train and validation
+make validation loss look great and hide
+overfitting.
+
+End-to-end data preparation (code)
+
+2 · Fine-Tuning Data Preparation
+
+from datasets import load_dataset
+raw = load_dataset("json", data_files="support.jsonl", split="train")
+def valid(ex):
+u, a = ex["question"].strip(), ex["answer"].strip()
+return 10 < len(u) < 2000 and 10 < len(a) < 4000
+
+# length filter
+
+def to_messages(ex):
+return {"messages": [{"role": "system", "content": "You are a support bot."},
+{"role": "user", "content": ex["question"].strip()},
+{"role": "assistant", "content": ex["answer"].strip()}]}
+ds = (raw.filter(valid)
+.map(to_messages, remove_columns=raw.column_names)
+.shuffle(seed=42))
+splits = ds.train_test_split(test_size=0.05, seed=42)
+# group by conversation id if rows are correlated
+train, val = splits["train"], splits["test"]
+print(len(train), len(val), train[0]["messages"][1]["content"][:60])
+
+• Add: dedup, PII scrub, token-length histogram, one decoded example per split
+
+Section 2: key takeaways
+• JSONL with a consistent schema
+(messages, or prompt/chosen/rejected)
+• Tokenizer and chat template must match
+the model, in training and inference
+• Mask the prompt; ensure EOS ends
+every answer
+• Clean: validate, deduplicate, filter, scrub
+PII, check contamination
+
+2 · Fine-Tuning Data Preparation
+
+• Split by group when examples are
+correlated; keep a frozen test set
+• Quality and diversity beat volume
+• Read samples; print a rendered example
+• Next: PEFT, the method that makes this
+affordable
+
+IN THIS SECTION
+
+LoRA
+Rank (r) · Alpha · Dropout · Target modules
+QLoRA
+4-bit quantization · NF4 · Double quantization
+
+PEFT: LoRA and QLoRA
+Train millions of parameters instead of billions, on one GPU.
+
+LoRA: the low-rank idea
+• Hypothesis: the weight change needed
+for adaptation has low intrinsic rank
+• Freeze W (d x d). Learn ΔW = B A with
+B: d x r, A: r x d and r much smaller
+than d
+• Only A and B receive gradients and
+optimizer states
+• After training, merge: W' = W + ΔW, so
+inference costs nothing extra
+
+3 · PEFT: LoRA and QLoRA
+
+W (frozen)
+dxd
+pretrained
+
+input
+
+rxd
+
+dxr
+
+trainable
+
+(init: B = 0)
+
+output
+
+x alpha/r
+
+h = W x + (alpha / r) B A x
+
+LoRA adds a trainable low-rank path next to the frozen weight
+
+LoRA mathematics
+
+3 · PEFT: LoRA and QLoRA
+
+Example. d = k = 4096, r = 16: A and B hold 2
+x 4096 x 16 = 131,072 parameters vs
+16,777,216 in W: 0.78%.
+
+• Initialisation: A ~ Gaussian (or Kaiming),
+B = 0, so ΔW = 0 and the model starts
+exactly as the base model
+• Trainable parameters per matrix: r (d + k)
+instead of d k
+• Scale α / r controls how strongly the
+update acts
+
+Whole model. Llama-2-7B, r = 16, adapters
+on q and v of all 32 layers: 8,388,608
+trainable (0.12% of 6.74B). On all seven
+linear layers: 39,976,960 (0.59%).
+
+Why LoRA trains well: gradients and memory
+• Gradients flow through W_0 (frozen: no
+weight gradient stored) into A and B
+• For y = W_0 x + s B (A x): ∂L/∂B = s (∂L/
+∂y)(A x)^T and ∂L/∂A = s B^T (∂L/∂y)
+x^T
+• Since B = 0 at start, the first update
+moves B only; A then follows
+• Optimizer states (Adam m and v) exist
+only for A and B: 8 bytes x 8.4M = 67 MB
+instead of 56 GB
+
+3 · PEFT: LoRA and QLoRA
+
+Memory (7B)
+
+Full FT
+
+LoRA
+
+Base weights
+
+14 GB (fp16)
+
+14 GB
+(fp16)
+
+Gradients
+
+14 GB
+
+~0.02 GB
+
+Optimizer
+states
+
+56 GB + 28 GB
+master
+
+~0.1 GB
+
+Training state
+
+112 GB
+
+~14.1 GB
+
+Activations (depend on batch and sequence
+length) are extra and similar for both; gradient
+checkpointing reduces them.
+
+Rank r: capacity versus cost
+• r sets the expressiveness of the update:
+rank-r matrix B A
+• Typical range 8 to 64; start with 16
+• Higher r: more capacity (harder tasks,
+more data), more memory, more
+overfitting/forgetting risk
+• Gains often saturate: doubling r rarely
+doubles quality
+• Tune r together with the learning rate
+and data size
+
+3 · PEFT: LoRA and QLoRA
+
+Params per 4096x4096 matrix % of full matrix
+
+32,768
+
+0.20%
+
+65,536
+
+0.39%
+
+131,072
+
+0.78%
+
+262,144
+
+1.56%
+
+524,288
+
+3.12%
+
+128 1,048,576
+
+6.25%
+
+Rule of thumb. Style or format change: r = 8
+to 16. New domain or complex skill with
+10k+ examples: r = 32 to 64.
+
+Alpha: how strongly the adapter speaks
+
+• α ( lora_alpha ) rescales the update; the
+effective multiplier is α / r
+• Common choices: α = r (scale 1) or α = 2r
+(scale 2)
+• Changing r while keeping α fixed changes
+the scale: keep α/r in mind
+• rsLoRA proposes α/√r so higher ranks
+learn stably (verify)
+
+3 · PEFT: LoRA and QLoRA
+
+Example. r = 16, α = 32 gives s = 2.0. If you
+change to r = 64 and keep α = 32, s = 0.5: the
+update is four times weaker and training will
+look slower.
+
+With Adam, α acts like a learning-rate
+multiplier on the adapter. If loss is
+unstable, lower the learning rate or α; if
+learning is slow, raise them.
+
+LoRA dropout and other regularisation
+• lora_dropout : dropout applied to the
+input of the adapter path (before A)
+during training
+• Typical 0.0 to 0.1; 0.05 is common;
+higher for small datasets
+• Other regularisers: weight decay (0 to
+0.01), fewer epochs, early stopping, data
+diversity
+• At inference dropout is off; after merging
+nothing remains
+
+3 · PEFT: LoRA and QLoRA
+
+Situation
+
+Dropout
+
+Large dataset (>50k), 1 epoch
+
+0.0
+
+Typical SFT (1k to 20k)
+
+0.05
+
+Very small data (<1k), several epochs
+
+0.1
+
+QLoRA on small data
+
+0.05 to 0.1
+
+Dropout helps less than better data and fewer
+epochs. Watch validation loss.
+
+Target modules: where to put adapters
+Layer
+
+Llama-style name
+
+Shape (7B)
+
+Query / key /
+value
+
+q_proj, k_proj,
+v_proj
+
+4096 x 4096
+
+Attention output
+
+o_proj
+
+4096 x 4096
+
+MLP gate / up
+
+gate_proj, up_proj
+
+4096 x
+11008
+
+MLP down
+
+down_proj
+
+11008 x
+4096
+
+for n, m in model.named_modules():
+if isinstance(m, torch.nn.Linear):
+print(n)
+LoraConfig(target_modules="all-linear")
+PEFT shortcut
+
+3 · PEFT: LoRA and QLoRA
+
+• Original LoRA: q and v only (cheap, 0.12% of
+7B)
+• QLoRA paper: adapters on all linear layers
+matched full fine-tuning (0.59%)
+• More modules means more capacity; usually
+better than raising r on few modules
+• Never put adapters on the embedding or LM
+head unless you add new tokens
+( modules_to_save )
+• Names differ across architectures: list them
+first
+Example. q,v only: 8.4M params. All linear: 40.0M
+params. Same r = 16.
+
+LoRA from scratch (PyTorch)
+import torch, torch.nn as nn
+class LoRALinear(nn.Module):
+def __init__(self, base: nn.Linear, r=16, alpha=32,
+dropout=0.05):
+super().__init__()
+self.base = base
+for p in self.base.parameters(): p.requires_grad =
+False
+# frozen
+self.A = nn.Parameter(torch.randn(r,
+base.in_features) * 0.01)
+self.B =
+nn.Parameter(torch.zeros(base.out_features, r))
+# B = 0
+self.scale, self.drop = alpha / r,
+nn.Dropout(dropout)
+
+3 · PEFT: LoRA and QLoRA
+
+• Frozen base, trainable A and B, scale α/r
+• B = 0: output equals the base model at step 0 (verified
+numerically: W x = (W + s B A) x for B = 0)
+• merge() folds the adapter in: (W + s B A) x = W x + s B (A x),
+checked numerically
+• This is essentially what PEFT does for each target module
+Understanding this class means understanding LoRA.
+
+def forward(self, x):
+return self.base(x) + self.scale * (self.drop(x) @
+self.A.T) @ self.B.T
+@torch.no_grad()
+def merge(self):
+# W
+<- W + scale * B A
+self.base.weight += self.scale * self.B @ self.A
+return self.base
+
+LoRA with Hugging Face PEFT
+
+3 · PEFT: LoRA and QLoRA
+
+from peft import LoraConfig, get_peft_model
+lora = LoraConfig(
+r=16,
+lora_alpha=32,
+lora_dropout=0.05,
+target_modules="all-linear",
+# or ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+bias="none",
+task_type="CAUSAL_LM",
+model = get_peft_model(model, lora)
+model.print_trainable_parameters()
+# trainable params: 41,943,040 || all params: 6,780,000,000 || trainable%: 0.62
+(illustrative)
+
+Setting
+
+Starting point
+
+Notes
+
+8 to 64
+
+lora_alpha
+
+32 (2r)
+
+or = r
+
+lora_dropout
+
+0.05
+
+0 to 0.1
+
+learning rate
+
+2e-4
+
+1e-4 to 3e-4 for LoRA (10x full FT)
+
+epochs
+
+1 to 3
+
+watch validation loss
+
+Merging adapters into the base model
+
+• After merging there is no extra latency:
+same architecture as the base model
+• Keep the adapter separate to hot-swap
+many tasks on one base
+• Merge in fp16/bf16, not into a 4-bit
+model: re-quantising loses accuracy
+
+3 · PEFT: LoRA and QLoRA
+
+model =
+AutoPeftModelForCausalLM.from_pretrained("out/
+adapter", torch_dtype=torch.bfloat16)
+merged = model.merge_and_unload()
+# LoRA folded into W
+merged.save_pretrained("out/merged")
+tok.save_pretrained("out/merged")
+
+Merging a QLoRA adapter into the quantised
+base is lossy. Reload the base in bf16, attach
+the adapter, then merge.
+
+QLoRA: LoRA on a 4-bit base
+• Quantise the frozen base model to 4-bit
+NormalFloat (NF4)
+• Keep LoRA adapters in bf16 and train
+them; gradients flow through the
+dequantised weights
+• Double quantization shrinks the
+quantisation constants
+• Paged optimizers avoid out-of-memory
+spikes
+• Result (QLoRA paper): fine-tune a 65B
+model on one 48 GB GPU with quality
+close to 16-bit fine-tuning (verify exact
+claims)
+
+3 · PEFT: LoRA and QLoRA
+
+Full fine-tuning (AdamW, mixed precision)
+
+112.0 GB
+LoRA (fp16 base)
+
+14.1 GB
+QLoRA (4-bit NF4 base)
+
+3.7 GB
+weights + gradients + optimizer states, activations excluded (illustrative)
+
+7B model: training-state memory (activations excluded)
+
+4-bit quantization basics
+• Map each weight to one of 2^4 = 16
+levels plus a scale
+• Block-wise: split weights into blocks (size
+64), one scale per block, so one outlier
+only hurts its block
+• Storage: 4 bits per weight = 0.5 byte/
+param (+ constants)
+• At compute time weights are
+dequantised to bf16 for the matmul
+
+3 · PEFT: LoRA and QLoRA
+
+Example. Uniform 4-bit (levels -7..7), block
+[0.12, -0.50, 0.31, 0.02]: s = 0.5, q = round(w/
+0.5 x 7) = 2, -7, 4, 0. Dequantised = 0.071,
+-0.5, 0.286, 0: error up to 0.049 (the small
+weights suffer).
+
+NF4: levels matched to the weight distribution
+
+3 · PEFT: LoRA and QLoRA
+
+NF4 (normal quantiles)
+
+Uniform INT4-style
+
+normalised weight value (after dividing by the block's absmax)
+
+Sixteen NF4 levels versus sixteen uniform levels
+
+• Pre-trained weights are roughly normally distributed around
+zero
+• NF4 places the 16 levels at quantiles of N(0,1), normalised to
+[-1, 1], with an exact zero
+• Each level then represents about the same probability mass:
+information-theoretically optimal for normal data
+• More resolution near zero, where most weights are
+
+Index
+
+NF4
+
+-1.000
+
+-0.696
+
+-0.525
+
+-0.395
+
+-0.284
+
+-0.185
+
+-0.091
+
+0.000
+
+Index
+
+NF4
+
+0.080
+
+0.161
+
+0.246
+
+0.338
+
+0.441
+
+0.563
+
+0.723
+
+1.000
+
+NF4 worked example
+• Block of weights: [0.12, -0.50, 0.31,
+0.02]; absmax = 0.50
+• Normalise: w / absmax = [0.24, -1.00,
+0.62, 0.04]
+• Nearest NF4 level (index): 0.2461 (10),
+-1.0 (0), 0.5626 (13), 0.0796 (8)
+• Dequantise: level x absmax
+
+3 · PEFT: LoRA and QLoRA
+
+NF4
+level
+absmax index
+
+dequantised error
+
+0.12 0.24
+
+0.2461 0.1231
+
+0.0031
+
+-0.50 -1.00
+
+-1.0000 -0.5000
+
+0.0000
+
+0.31 0.62
+
+0.5626 0.2813
+
+0.0287
+
+0.02 0.04
+
+0.0796 0.0398
+
+0.0198
+
+Only the 4-bit index and one shared scale are
+stored. Max error here is 0.029 (vs 0.049 for
+uniform in the earlier example for the small
+weights).
+
+Double quantization
+• Each block of 64 weights needs a scale
+(absmax) stored in fp32: 32 / 64 = 0.5
+bits per parameter
+• That is 12.5% extra on top of 4 bits
+• Double quantization: quantise these
+scales too, to 8-bit, in blocks of 256 (with
+an fp32 second-level scale)
+• New overhead: 8/64 + 32/(64 x 256) =
+0.127 bits/param
+
+3 · PEFT: LoRA and QLoRA
+
+Example. Saving = 0.373 bits/param. For a 7B
+model: 7e9 x 0.373 / 8 = 326 MB. For 65B:
+about 3 GB, enough to matter on a 48 GB
+GPU.
+
+Paged optimizers, compute dtype, checkpointing 3 · PEFT: LoRA and QLoRA
+Component
+
+What it does
+
+Why
+
+Paged optimizers (paged AdamW 8bit/32-bit)
+
+optimizer states live in unified memory
+and page to CPU RAM under pressure
+
+avoids OOM on longsequence spikes
+
+Compute dtype bf16
+
+dequantise 4-bit weights to bf16 for
+matmuls; adapters in bf16
+
+stable, no loss scaling
+(fp16 needs scaling)
+
+Gradient checkpointing
+
+recompute activations in backward
+instead of storing
+
+about 30% slower, large
+memory saving
+
+prepare_model_for_kbit_training
+
+casts norms to fp32, enables input grads needed for stable k-bit
+for checkpointing
+training
+
+Flash attention / SDPA
+
+memory-efficient attention kernels
+
+longer sequences,
+faster
+
+QLoRA saves memory, not time: dequantisation adds compute, so training is typically slower than
+LoRA on an fp16 base.
+
+QLoRA memory estimates
+Model
+
+4-bit
+weights
+
++ quant.
+constants
+
+Total
+weights
+
+3.5 GB
+
+0.11 GB
+
+~3.6 GB
+
+13B
+
+6.5 GB
+
+0.21 GB
+
+~6.7 GB
+
+34B
+
+17 GB
+
+0.54 GB
+
+~17.5 GB
+
+70B
+
+35 GB
+
+1.1 GB
+
+~36 GB
+
+Add adapter + optimizer states (about 0.13 GB
+for 8.4M params), activations and CUDA
+overhead. Real runs of a 7B model typically
+need 8 to 12 GB depending on sequence length
+and batch size.
+
+3 · PEFT: LoRA and QLoRA
+
+• Full FT of 7B needs 112 GB; QLoRA fits
+the same model in a consumer GPU
+(about 10 GB)
+• 70B QLoRA fits one 48 GB or 80 GB GPU
+with short sequences
+• Memory is dominated by activations
+once weights are small: use gradient
+checkpointing and moderate batch sizes
+
+QLoRA in code
+
+3 · PEFT: LoRA and QLoRA
+
+import torch
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from peft import LoraConfig, prepare_model_for_kbit_training, get_peft_model
+bnb = BitsAndBytesConfig(
+load_in_4bit=True,
+bnb_4bit_quant_type="nf4",
+# NormalFloat4
+bnb_4bit_use_double_quant=True,
+# quantise the scales too
+bnb_4bit_compute_dtype=torch.bfloat16, # matmuls in bf16
+model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.1-8B", quantization_config=bnb,
+device_map="auto")
+model = prepare_model_for_kbit_training(model)
+# norms to fp32, enable input grads
+model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
+target_modules="all-linear", task_type="CAUSAL_LM"))
+model.print_trainable_parameters()
+
+• Requires a CUDA GPU and the bitsandbytes package; API details change between versions
+(verify)
+
+LoRA vs QLoRA vs full fine-tuning
+
+3 · PEFT: LoRA and QLoRA
+
+LoRA (fp16/bf16 base)
+
+QLoRA (4-bit base)
+
+Full fine-tuning
+
+Memory
+(7B)
+
+~14 GB + activations
+
+~4 GB + activations
+
+~112 GB + activations
+
+Speed
+
+fast
+
+slower (dequantise)
+
+slowest
+
+Quality
+
+close to full on most tasks close to LoRA (small quantisation
+loss)
+
+highest ceiling, needs more
+data
+
+Best for
+
+enough GPU memory,
+speed
+
+limited GPU, large models
+
+large data, maximum quality
+
+Merge
+
+exact
+
+merge into a bf16 copy
+
+n/a
+
+Pitfall
+
+rank/alpha mis-tuning
+
+quantisation error, merge issues
+
+forgetting, cost
+
+Start with LoRA or QLoRA on all linear layers, r = 16. Move to full fine-tuning only if
+evaluation shows a quality gap you can close with more data.
+
+LoRA variants worth knowing
+
+3 · PEFT: LoRA and QLoRA
+
+Variant
+
+Idea
+
+Gain (verify)
+
+rsLoRA
+
+scale by α/√r instead of α/r
+
+stable learning at high
+rank
+
+DoRA
+
+decompose weight into magnitude and direction; LoRA on
+direction
+
+often better at same
+rank
+
+LoRA+
+
+different learning rates for A and B
+
+faster convergence
+
+LoftQ / PiSSA
+
+initialise adapters to compensate quantisation error / from
+principal components
+
+better QLoRA starts
+
+AdaLoRA
+
+allocate rank adaptively per layer
+
+parameter efficiency
+
+Multi-LoRA
+serving
+
+many adapters on one base at inference
+
+cost savings (section
+12)
+
+Treat variants as optional tuning knobs; data quality and evaluation matter far more.
+
+Section 3: key takeaways
+
+3 · PEFT: LoRA and QLoRA
+
+• LoRA: freeze W, learn ΔW = (α/r) B A; B = • QLoRA = NF4 base + double
+0 at start; merge afterwards
+quantization + paged optimizers + bf16
+LoRA
+• r = 16, α = 2r, dropout 0.05, all linear
+layers, lr 2e-4 as a start
+• NF4 uses normal-distribution quantiles;
+double quant saves 0.373 bits/param
+• Trainable parameters ~0.1% to 0.6% of
+the model
+• Merge into a bf16 copy of the base, not
+the 4-bit model
+
+IN THIS SECTION
+
+Hugging Face Transformers
+Hugging Face Datasets
+TRL: SFTTrainer
+Hyper-parameters · Loss function
+Gradient accumulation
+Checkpointing
+
+SFT Training
+Turn the data and the adapter into a trained model.
+
+The Hugging Face stack
+
+4 · SFT Training
+
+Library
+
+Role in fine-tuning
+
+transformers
+
+models, tokenizers, Trainer , generation
+
+datasets
+
+loading, mapping, filtering, splitting, streaming (Arrow-backed)
+
+peft
+
+LoRA and other adapters
+
+trl
+
+SFTTrainer , DPOTrainer , RewardTrainer , GRPOTrainer (alignment algorithms)
+
+bitsandbytes
+
+4-bit/8-bit quantisation, 8-bit and paged optimizers
+
+accelerate
+
+device placement, multi-GPU, mixed precision (used under the hood)
+
+evaluate / lm-eval
+
+metrics and benchmark harnesses
+
+huggingface_hub
+
+push and pull models, datasets
+
+Versions move fast: argument names change (for example evaluation_strategy became
+eval_strategy , max_seq_length became max_length in TRL). Pin versions and read release notes.
+
+Hugging Face Datasets in practice
+from datasets import load_dataset, DatasetDict
+ds = load_dataset("json",
+data_files={"train": "train.jsonl",
+"validation": "val.jsonl"})
+ds = ds.filter(lambda ex: len(ex["messages"])
+>= 2)
+ds = ds.map(preprocess, batched=True,
+num_proc=4, remove_columns=["raw"])
+# fast,
+parallel, cached
+ds["train"] = ds["train"].shuffle(seed=42)
+
+4 · SFT Training
+
+• Arrow-backed, memory-mapped: handles
+data larger than RAM
+• map results are cached; use batched=True
+and num_proc for speed
+• train_test_split(test_size, seed) for a
+quick split
+• streaming=True for web-scale data
+• Hub datasets: load_dataset("org/name")
+
+# huge data: stream instead of loading
+stream = load_dataset("json",
+data_files="big.jsonl", split="train",
+streaming=True)
+ds.save_to_disk("data/clean")
+later with load_from_disk
+
+# reload
+
+Loading the model and tokenizer
+
+4 · SFT Training
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+name = "meta-llama/Llama-3.1-8B"
+tok = AutoTokenizer.from_pretrained(name)
+if tok.pad_token is None: tok.pad_token = tok.eos_token
+tok.padding_side = "right"
+
+# most causal LMs have no pad token
+# right-pad for training
+
+model = AutoModelForCausalLM.from_pretrained(
+name,
+torch_dtype=torch.bfloat16,
+# bf16 on Ampere or newer GPUs
+attn_implementation="flash_attention_2",
+# or "sdpa"; needs compatible GPU and package
+device_map="auto",
+model.config.use_cache = False
+# needed with gradient checkpointing during training
+
+• bf16 over fp16 (wider range, no loss scaling)
+• Use the base model for continued SFT, the instruct model to add a narrow behaviour
+• Check the licence of the model and dataset
+
+TRL SFTTrainer: anatomy
+from trl import SFTConfig, SFTTrainer
+args = SFTConfig(output_dir="out", ...)
+# a TrainingArguments subclass
+trainer = SFTTrainer(
+model=model,
+# or a model
+name string
+args=args,
+train_dataset=train,
+# "messages" or "prompt"/"completion" or "text"
+eval_dataset=val,
+processing_class=tok,
+# tokenizer
+(older versions: tokenizer=)
+peft_config=lora,
+# optional:
+wraps the model with LoRA
+trainer.train()
+trainer.save_model("out/final")
+
+4 · SFT Training
+
+• Handles chat templating of the messages
+column
+• Options for packing, completion-only /
+assistant-only loss, max length (names vary by
+version)
+• Builds on transformers.Trainer : logging,
+evaluation, checkpointing, mixed precision,
+multi-GPU
+• peft_config creates the adapters for you; the
+saved checkpoint is the adapter
+• Evaluation loss and mean_token_accuracy
+logged automatically
+
+SFTConfig: the arguments that matter
+
+4 · SFT Training
+
+Argument
+
+Meaning
+
+Typical
+
+num_train_epochs
+
+passes over the data
+
+1 to 3
+
+per_device_train_batch_size
+
+micro-batch per GPU
+
+1 to 8 (memory)
+
+gradient_accumulation_steps
+
+micro-batches per update
+
+4 to 32
+
+learning_rate
+
+peak LR
+
+2e-4 (LoRA), 1e-5 to 2e-5 (full)
+
+lr_scheduler_type , warmup_ratio
+
+schedule and warm-up
+
+cosine, 0.03 to 0.1
+
+weight_decay , max_grad_norm
+
+regularisation, clipping
+
+0.0 to 0.01, 1.0
+
+bf16 , gradient_checkpointing
+
+precision, memory
+
+True, True
+
+max_length ( max_seq_length )
+
+truncate/pack length
+
+1024 to 4096
+
+packing
+
+concatenate short examples
+
+True for short data
+
+eval_strategy , eval_steps , save_steps
+
+evaluation and saving cadence
+
+every 50 to 200 steps
+
+optim
+
+optimizer
+
+adamw_torch, paged_adamw_8bit
+
+Hyper-parameter guide
+LoRA / QLoRA
+
+Full finetuning
+
+Learning rate 1e-4 to 3e-4
+
+1e-5 to 2e-5
+
+Epochs
+
+1 to 3
+
+1 to 3
+
+Effective
+batch
+
+32 to 128 sequences
+
+64 to 256
+
+Warm-up
+
+3% to 10%
+
+3% to 10%
+
+Weight
+decay
+
+0 to 0.01
+
+0.0 to 0.1
+
+Max grad
+norm
+
+1.0 (0.3 for QLoRA
+often)
+
+1.0
+
+Optimizer
+
+AdamW (paged 8-bit for AdamW
+QLoRA)
+
+4 · SFT Training
+
+• Learning rate is the most sensitive: too
+high gives spikes and forgetting, too low
+learns nothing
+• Epochs: more than 3 usually overfits small
+data
+• Batch size affects stability and steps; scale
+LR with care (sqrt rule is a heuristic)
+• Tune one thing at a time; compare on
+validation loss and your task metric
+A safe first run: LoRA r=16, lr 2e-4, 2 epochs,
+cosine, warm-up 5%, effective batch 64.
+
+Learning-rate schedule: warm-up then cosine
+• Warm-up: start tiny; Adam statistics are
+unreliable in the first steps
+• Cosine decay to near zero gives a
+smooth finish
+
+4 · SFT Training
+
+Example. 10,000 examples, effective batch
+64 ⇒ 157 steps/epoch, 3 epochs = 471 steps;
+warm-up 5% = 23 steps; peak 2e-4.
+step 0
+
+lr
+
+100
+
+236
+
+400
+
+8.70e-06 2.00e-04 1.86e-04 1.08e-04 1.21e-05
+
+The SFT loss: token-level cross-entropy
+
+• Logits z_t at position t predict token t+1:
+labels are the inputs shifted by one (the
+library does this)
+• m_t = 0 for prompt and padding (labels
+-100)
+• Reported as the mean per response
+token; perplexity = exp(loss)
+
+4 · SFT Training
+
+Example. Logits (2.0, 1.0, 0.1), true class 0:
+probabilities (0.659, 0.242, 0.099); loss = -ln
+0.659 = 0.417. Gradient w.r.t. logits = p onehot = (-0.341, +0.242, +0.099).
+Averaging: loss per token weights long
+answers more than loss per example; pick
+one deliberately, and watch how gradient
+accumulation normalises it.
+
+Gradient accumulation
+
+4 · SFT Training
+
+micro-batch 1
+
+micro-batch 2
+
+micro-batch 3
+
+micro-batch 4
+
+forward + backward
+
+forward + backward
+
+forward + backward
+
+forward + backward
+
+gradients are summed in the .grad buffers (divide by the number of steps)
+
+optimizer.step()
+zero_grad()
+one update per 4 micro-batches
+
+effective batch = micro-batch x accumulation steps x GPUs
+Accumulate gradients over micro-batches, then take one optimizer step
+
+Example. 4 x 8 x 2 GPUs = 64 sequences per update.
+
+• Same gradient (in expectation) as one big batch, with
+micro-batch memory
+• Costs time, not memory
+• Scale the loss by 1/K (the trainer does it); with variable
+lengths normalise by total tokens, not micro-batches
+(recent versions fix this: verify)
+• Steps per epoch = N / B_eff
+
+Memory and speed levers
+
+4 · SFT Training
+
+Lever
+
+Effect
+
+Cost
+
+bf16 mixed precision
+
+halves activation and weight memory vs fp32;
+faster
+
+none on modern GPUs
+
+Gradient checkpointing
+
+activations drop from O(layers) to about
+O(sqrt(layers))
+
+about 20-35% slower
+
+Flash attention / SDPA
+
+less attention memory, faster
+
+needs supported GPU/
+package
+
+Smaller micro-batch + accumulation
+
+fits memory, same effective batch
+
+slower per update
+
+Shorter max length / packing
+
+less padding waste, more tokens/s
+
+packing needs correct
+masking
+
+8-bit or paged optimizers
+
+optimizer states 4x smaller
+
+tiny quality risk
+
+QLoRA
+
+weights 4x smaller
+
+slower step
+
+Multi-GPU (DDP / FSDP / DeepSpeed
+ZeRO)
+
+shard states and data
+
+setup complexity
+
+Mixed precision and numerical stability
+• bf16: 8 exponent bits (same range as
+fp32), 7 mantissa bits: no loss scaling,
+preferred
+• fp16: 5 exponent bits, needs loss scaling,
+overflow risk
+• Keep master weights and optimizer
+states in fp32 (the 16 bytes/param
+accounting)
+• Gradient clipping (norm 1.0) tames
+spikes
+
+Symptom
+
+4 · SFT Training
+
+Likely cause
+
+loss = NaN / inf LR too high, fp16 overflow, bad
+data (empty labels), division by
+zero in a custom loss
+sudden spike
+then recovery
+
+bad batch, LR too high; add
+clipping
+
+grad norm
+grows steadily
+
+LR too high, unstable data
+
+no learning
+
+labels all -100, LR too low, wrong
+template
+
+Checkpointing
+SFTConfig(
+output_dir="out",
+save_strategy="steps", save_steps=100,
+save_total_limit=3,
+keep the last 3
+eval_strategy="steps", eval_steps=100,
+load_best_model_at_end=True,
+metric_for_best_model="eval_loss",
+greater_is_better=False,
+push_to_hub=False,
+trainer.train(resume_from_checkpoint=True)
+# continue after a crash
+
+4 · SFT Training
+
+• A checkpoint holds weights (or the
+adapter only for PEFT), optimizer,
+scheduler, RNG and trainer state: enough
+to resume exactly
+• Best checkpoint = lowest validation loss,
+not the last one
+• save_total_limit prevents filling the
+disk (a 7B full checkpoint with optimizer
+is about 80 GB+)
+• Test resume once before a long run
+• Push adapters to the Hub for backup and
+sharing (section 12)
+
+A complete QLoRA SFT script
+
+4 · SFT Training
+
+import torch
+from datasets import load_dataset
+from peft import LoraConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from trl import SFTConfig, SFTTrainer
+name = "meta-llama/Llama-3.1-8B"
+tok = AutoTokenizer.from_pretrained(name); tok.pad_token = tok.pad_token or tok.eos_token
+model = AutoModelForCausalLM.from_pretrained(name, device_map="auto", torch_dtype=torch.bfloat16,
+quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16))
+ds = load_dataset("json", data_files={"train": "train.jsonl", "validation": "val.jsonl"})
+lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM")
+args = SFTConfig(output_dir="out", num_train_epochs=2, per_device_train_batch_size=4, gradient_accumulation_steps=8,
+learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.05, bf16=True, gradient_checkpointing=True,
+max_length=2048, logging_steps=10, eval_strategy="steps", eval_steps=100, save_steps=100, save_total_limit=3,
+optim="paged_adamw_8bit", report_to="none")
+trainer = SFTTrainer(model=model, args=args, train_dataset=ds["train"], eval_dataset=ds["validation"],
+processing_class=tok, peft_config=lora)
+trainer.train(); trainer.save_model("out/adapter")
+
+Illustrative: needs a GPU, access to the model and compatible library versions (verify argument names).
+
+Monitoring a training run
+
+4 · SFT Training
+
+best checkpoint (validation minimum)
+
+validation
+
+loss
+
+training
+training steps →
+
+Healthy: both losses fall; stop near the validation minimum
+
+Watch
+
+Healthy
+
+training loss
+
+falls fast, then slowly
+
+eval loss
+
+falls, then flattens; rises = overfit
+
+grad norm
+
+stable, below the clip value
+
+learning rate
+
+follows warm-up + cosine
+
+tokens/s, GPU util. steady; low util. means data
+bottleneck
+mean token
+accuracy
+
+increases
+
+• Log to TensorBoard or Weights & Biases
+• Run generation samples on fixed prompts
+every few hundred steps
+
+Troubleshooting SFT
+
+4 · SFT Training
+
+Problem
+
+Cause
+
+Fix
+
+Loss does not decrease
+
+LR too low, labels masked, wrong template,
+frozen params
+
+print trainable params; decode a labelled batch;
+raise LR
+
+Loss drops to ~0 quickly
+
+leakage, duplicates, tiny dataset,
+memorisation
+
+dedupe, split by group, more data, fewer epochs
+
+Eval loss rises
+
+overfitting
+
+early stop, lower LR/rank, more data, dropout
+
+Model never stops
+generating
+
+EOS missing in the template/labels
+
+append EOS, check mask
+
+Repeats or rambles
+
+too many epochs, wrong decoding settings
+
+lower epochs; repetition penalty; check
+template
+
+OOM
+
+batch, length, activations
+
+checkpointing, smaller micro-batch, QLoRA,
+shorter max length
+
+Worse on other tasks
+
+forgetting
+
+lower LR/rank, mix general data, evaluate
+regression suite
+
+Works in training, fails in
+serving
+
+template mismatch, missing generation
+prompt, quantisation
+
+serve with the same template and dtype
+
+Section 4: key takeaways
+
+4 · SFT Training
+
+• Stack: transformers + datasets + peft +
+• Start: LoRA r=16, lr 2e-4, cosine, warmtrl (+ bitsandbytes)
+up 5%, 1-3 epochs, effective batch 64
+• SFTTrainer handles templates, masking • Gradient accumulation trades time for
+options, packing, evaluation, checkpoints
+memory
+• Loss = mean cross-entropy over
+• Keep the best-validation checkpoint;
+response tokens
+monitor loss, grad norm, samples
+• Next: how to evaluate whether it worked
+
+IN THIS SECTION
+
+Training vs validation loss
+Perplexity
+Base vs fine-tuned model
+Benchmark evaluation
+Human evaluation
+
+Model Evaluation
+Prove that fine-tuning helped, and that nothing else broke.
+
+Evaluation: layers of evidence
+Layer
+
+Question
+
+Loss / perplexity does the model fit held-out data?
+
+5 · Model Evaluation
+
+Cost
+
+Trust
+
+free
+
+necessary, not
+sufficient
+
+Task metrics
+
+is the task solved? (accuracy, F1, exact match, JSON low
+validity)
+
+high if the metric fits
+
+Base vs finetuned
+
+which answers are better on my prompts?
+
+medium high with enough
+prompts
+
+Benchmarks
+
+did general ability regress?
+
+medium regression detector
+
+LLM judge
+
+scalable quality rating
+
+medium needs validation
+
+Human review
+
+tone, safety, subtle correctness
+
+high
+
+gold standard
+
+Define the success metric and the baseline before training. Without a baseline (the base
+model with a good prompt) you cannot claim improvement.
+
+Training vs validation loss
+Pattern
+
+best checkpoint (validation minimum)
+
+validation
+
+loss
+
+training
+training steps →
+
+Validation loss reaches a minimum, then rises as the model
+overfits
+
+5 · Model Evaluation
+
+Meaning
+
+Action
+
+both falling learning
+
+continue
+
+train falls,
+val rises
+
+overfitting
+
+early stop, fewer
+epochs, lower LR/r
+
+both high,
+flat
+
+underfitting
+
+more LR/rank/
+epochs, better data
+
+train ≈ val ≈ leakage or
+tiny
+duplicates
+
+dedupe, group split
+
+val noisy
+
+small validation enlarge, evaluate
+set
+more often
+
+Perplexity
+
+• Exponential of the mean cross-entropy:
+the model's effective branching factor
+• PPL = 1 means certain; PPL = V
+(vocabulary) means uniform guessing
+• Lower is better, but only comparable with
+the same tokenizer and data
+• Does not measure helpfulness,
+correctness or safety
+
+5 · Model Evaluation
+
+Mean loss (nats)
+
+Perplexity
+
+3.0
+
+20.09
+
+2.0
+
+7.39
+
+1.5
+
+4.48
+
+1.0
+
+2.72
+
+Example. Token probabilities 0.5, 0.25, 0.1,
+0.8: mean NLL = 1.151; PPL = 3.16 (like
+choosing among about 3 equally likely tokens
+each step).
+
+Base vs fine-tuned: blind side-by-side
+1. Collect 100+ held-out prompts from the
+real task (not in training)
+2. Generate with the same decoding
+settings (temperature, max tokens)
+3. Blind and shuffle positions; judge by
+humans or a validated LLM judge
+4. Count wins, ties, losses; report win rate
+with a confidence interval
+
+5 · Model Evaluation
+
+Example. 100 prompts: fine-tuned wins 62,
+ties 20, loses 18. Win rate excluding ties =
+62/80 = 77.5%; 95% Wilson interval 67.2% to
+85.3%. The lower bound is above 50%, so the
+improvement is real.
+With 20 prompts the same 77% would have an
+interval of roughly 55% to 90%: sample size
+matters.
+
+Task-specific metrics
+
+5 · Model Evaluation
+
+Task
+
+Metrics
+
+Notes
+
+Classification / routing
+
+accuracy, macro-F1, confusion matrix
+
+check class balance
+
+Extraction / structured
+output
+
+exact match, field-level F1, JSON validity rate
+
+schema validation is a hard gate
+
+Summarisation / generation
+
+ROUGE, BERTScore, LLM judge, human
+
+overlap metrics are weak
+proxies
+
+Code
+
+unit-test pass rate, pass@k
+
+execute in a sandbox
+
+Math / reasoning
+
+final-answer exact match
+
+also check reasoning format
+
+RAG / QA
+
+faithfulness, answer correctness, citation
+precision
+
+see the RAG guide
+
+Chat quality
+
+pairwise win rate vs baseline
+
+judge + human audit
+
+Latency / cost
+
+tokens, time per request
+
+fine-tuning can shorten prompts
+
+Choose metrics that match the business outcome. A model with lower perplexity can have a worse task score.
+
+Benchmark evaluation
+
+5 · Model Evaluation
+
+Benchmark
+
+Measures
+
+Use in fine-tuning
+
+MMLU
+
+multi-subject knowledge (multiple choice)
+
+regression check
+
+ARC, HellaSwag, Winogrande
+
+reasoning and commonsense
+
+regression
+
+GSM8K, MATH
+
+maths word problems
+
+reasoning (RL, GRPO)
+
+HumanEval, MBPP
+
+code generation (pass@k)
+
+coding models
+
+TruthfulQA
+
+imitating falsehoods
+
+alignment side effects
+
+IFEval
+
+verifiable instruction following
+
+SFT quality
+
+MT-Bench, AlpacaEval, ArenaHard
+
+chat quality via LLM judge or pairwise
+votes
+
+preference tuning
+(DPO)
+
+Public benchmarks saturate and can be contaminated by training data. Use them to detect
+regressions and compare models, not as proof your product improved (names and versions
+change: verify).
+
+Running benchmarks with lm-evaluation-harness
+
+5 · Model Evaluation
+
+# base model vs the model with your LoRA adapter, same settings
+lm_eval --model hf \
+--model_args pretrained=meta-llama/Llama-3.1-8B,dtype=bfloat16 \
+--tasks mmlu,gsm8k,hellaswag --num_fewshot 5 --batch_size 8 --output_path results/base
+lm_eval --model hf \
+--model_args pretrained=meta-llama/Llama-3.1-8B,peft=out/adapter,dtype=bfloat16 \
+--tasks mmlu,gsm8k,hellaswag --num_fewshot 5 --batch_size 8 --output_path results/tuned
+
+• Compare the deltas, with the same few-shot
+settings and prompt formats
+• A drop of more than 1-2 points on a general
+benchmark deserves investigation
+(forgetting, template mismatch)
+• Command flags vary by version (verify)
+
+• Add your own task set as a custom task or
+script
+• Seed and sampling matter: use greedy
+decoding for deterministic comparison
+
+LLM-as-a-judge
+• A strong model rates or compares
+answers using a rubric (pointwise) or
+picks the better of two (pairwise)
+• Cheap and fast; correlates with humans
+when validated
+• Known biases: position (prefers first),
+verbosity (prefers longer), selfpreference
+• Controls: swap order and average, binary
+rubric items, temperature 0, a different
+model family, hide model names
+
+5 · Model Evaluation
+
+Rubric (answer yes/no for each):
+1. Does the answer address the question?
+2. Is every claim supported by the
+context?
+3. Does it follow the required JSON
+schema?
+Return JSON: {"1": true, "2": false, "3":
+true}
+
+Validate the judge on 100-200 humanlabelled items (accuracy, Cohen's kappa)
+before trusting its scores.
+
+Human evaluation
+
+5 · Model Evaluation
+
+Design choice
+
+Guidance
+
+Format
+
+pairwise (A vs B, blind, randomised) is more reliable than absolute 1-5 ratings
+
+Rubric
+
+separate correctness, helpfulness, tone, safety; give examples of each score
+
+Raters
+
+domain experts for specialised tasks; train and calibrate on a shared set
+
+Agreement
+
+measure inter-annotator agreement (Cohen's / Fleiss' kappa); adjudicate
+disagreements
+
+Sample size
+
+100 to 300 comparisons for a reliable win rate; more for small differences
+
+Where humans are
+essential
+
+safety, brand tone, subtle domain correctness, final release sign-off
+
+Use the data
+
+feed disagreements back as new training/preference data
+
+Regression and safety checks before release
+Check
+
+Pass condition
+
+Task metric vs baseline
+
+significantly better
+(interval above baseline)
+
+General benchmark (e.g. drop within tolerance
+MMLU subset)
+(1-2 points)
+Format / schema validity at or above target
+Refusal / safety prompt
+set
+
+no new unsafe behaviour
+
+Long-context and
+no collapse
+multilingual spot checks
+Latency and cost per
+request
+
+within budget
+
+Stop behaviour (EOS)
+
+no run-on generations
+
+5 · Model Evaluation
+
+• Freeze a release gate as code: a script
+that runs all checks and fails the build
+• Keep the evaluation set out of training
+and out of prompt iterations
+• Track results per model version in a table
+• Re-run after every data or hyperparameter change
+Example. Gate: task F1 ≥ 0.85, JSON validity ≥
+0.99, MMLU drop ≤ 1.5 points, 0 safety-set
+failures.
+
+A minimal evaluation loop
+
+5 · Model Evaluation
+
+import json, torch
+def generate(model, tok, prompt, max_new_tokens=256):
+ids = tok.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True,
+return_tensors="pt").to(model.device)
+out = model.generate(ids, max_new_tokens=max_new_tokens, do_sample=False)
+# greedy = reproducible
+return tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True)
+def exact_match(pred, gold): return pred.strip().lower() == gold.strip().lower()
+def valid_json(text):
+try: json.loads(text); return True
+except ValueError: return False
+rows = [json.loads(l) for l in open("test.jsonl")]
+preds = [generate(model, tok, r["prompt"]) for r in rows]
+print("EM :", sum(exact_match(p, r["answer"]) for p, r in zip(preds, rows)) / len(rows))
+print("JSON:", sum(valid_json(p) for p in preds) / len(rows))
+
+Run the same script for the base model (with your best prompt) and the fine-tuned model; compare.
+
+Section 5: key takeaways
+• Evaluate in layers: loss, task metrics,
+pairwise comparison, benchmarks,
+judge, humans
+• Validation loss minimum picks the
+checkpoint; perplexity = exp(loss)
+• Report win rates with confidence
+intervals
+
+5 · Model Evaluation
+
+• Benchmarks detect regressions; they are
+not product proof
+• Validate LLM judges against humans;
+control position and length bias
+• Make the release gate an automated
+script
+
+IN THIS SECTION
+
+LLM alignment fundamentals
+Human preference data
+Chosen vs rejected responses
+Reward signals
+KL divergence
+
+Preference Alignment
+Teaching a model what people prefer, not just what to say.
+
+Why alignment after SFT?
+• SFT imitates demonstrations: it cannot
+say which of two good answers is better
+• Writing ideal answers is expensive;
+comparing two answers is easy for
+people
+• SFT models can still be unsafe,
+sycophantic, verbose, or confidently
+wrong
+• Goal (often summarised as HHH):
+helpful, honest, harmless
+
+6 · Preference Alignment
+
+RLHF
+Reward model
+
+PPO
+
+Bradley-Terry
+
+policy + critic
+preference data
+
+SFT model
+
+DPO
+
+reference
+
+Direct preference loss on (chosen, rejected)
+
+Aligned policy
+
+no reward model, no sampling
+
+human or AI labels
+
+rewards from
+rules and tests
+
+GRPO
+Group sampling + verifiable reward
+no critic, relative advantage
+
+Three routes to preference alignment
+
+The alignment objective
+• Maximise reward r(x, y) (how good
+people think the response is)
+• Stay close to the reference model (the
+SFT model): the KL term
+• β sets the trade-off: larger β means a
+tighter leash
+
+6 · Preference Alignment
+
+Symbol
+
+Meaning
+
+π_θ
+
+policy being trained (starts from SFT)
+
+π_ref
+
+frozen reference (the SFT model)
+
+r(x, y)
+
+reward for response y to prompt x
+
+KL coefficient (e.g. 0.01 to 0.2)
+
+prompt distribution
+
+RLHF, DPO and GRPO all optimise (variants
+of) this objective. They differ in how.
+
+Human preference data
+1. Collect a prompt set (real or synthetic,
+diverse)
+2. Sample 2 to 4 responses per prompt from
+the SFT model (or several models)
+3. Annotators choose the better response (or
+rank them) using written guidelines
+4. Store (prompt, chosen, rejected); filter ties
+and low-agreement items
+
+6 · Preference Alignment
+
+Source
+
+Notes
+
+Human annotators
+
+high quality, expensive,
+slow
+
+Product feedback
+(thumbs, edits, A/B)
+
+noisy but abundant and
+on-distribution
+
+AI feedback (RLAIF)
+
+a strong model labels pairs
+by a constitution/rubric;
+cheap, inherits judge
+biases
+
+Public sets (HH-RLHF,
+UltraFeedback,
+OpenAssistant, Arena
+votes)
+
+good starting points (verify
+licences)
+
+Typical annotator agreement is only about 65-80%:
+preference labels are noisy by nature.
+
+Chosen versus rejected responses
+
+6 · Preference Alignment
+
+{"prompt": "How do I reset my router?",
+"chosen": "Unplug it for 30 seconds, plug it
+in,
+wait two minutes, then check the
+lights.",
+"rejected": "Routers are devices that connect
+networks. There are many kinds ..."}
+
+Bad pairs (wrong chosen, formatting differences that
+leak the label, one side always shorter) teach
+shortcuts. Audit samples.
+
+• Chosen is not perfect, just better than rejected
+• On-policy pairs (both sampled from the model
+being trained) teach the most; off-policy pairs
+from other models can mismatch the policy
+• Beware length bias: chosen answers are often
+longer, and models learn 'longer = better'
+• Margin matters: near-ties add noise; pairs with
+a clear quality gap train better
+
+Reward signals
+
+6 · Preference Alignment
+
+Signal
+
+How it is produced
+
+Strength
+
+Risk
+
+Learned reward
+model
+
+trained on preference pairs (section 8)
+
+captures fuzzy
+human taste
+
+reward hacking,
+bias, cost
+
+Verifiable / rulebased
+
+check the answer (math), run unit tests,
+validate JSON, format tags
+
+objective, cheap,
+hard to game
+
+only for checkable
+tasks
+
+LLM judge score
+
+a model rates with a rubric
+
+flexible
+
+judge bias, noise
+
+Process reward
+
+score each reasoning step
+
+denser feedback
+
+needs step labels
+
+Implicit reward
+(DPO)
+
+β log(π/π_ref)
+
+no separate model
+
+only as good as
+pairs
+
+Reward is a proxy. The more you optimise a proxy, the more it diverges from what you
+want (Goodhart's law).
+
+KL divergence
+
+• Measures how much P differs from the
+reference Q (in nats)
+• ≥ 0, equals 0 only if P = Q; not symmetric
+• For policies: E over sampled responses
+of log(π / π_ref) (a log-ratio)
+• Large when π puts mass where π_ref
+puts little
+
+6 · Preference Alignment
+
+Example. P = (0.7, 0.2, 0.1), Q = (0.5, 0.3,
+0.2): D(P‖Q) = 0.7 ln(1.4) + 0.2 ln(0.667) + 0.1
+ln(0.5) = 0.2355 - 0.0811 - 0.0693 = 0.0851;
+D(Q‖P) = 0.0920 (different).
+
+RLHF uses the reverse KL D(π ‖ π_ref): it
+keeps the policy from inventing behaviour
+the reference finds very unlikely.
+
+The KL penalty in practice
+• Per-token penalty added to the reward
+when training with RL
+• Sampled-token estimates: k1 = log(π/
+π_ref) (unbiased, high variance), k3 =
+π_ref/π - 1 - log(π_ref/π) (unbiased, low
+variance, always ≥ 0)
+• Adaptive controllers raise or lower β to
+hit a target KL
+
+6 · Preference Alignment
+
+Example. A sampled token has π = 0.5 and
+π_ref = 0.4: k1 = ln(1.25) = 0.2231; k3 = 0.8 1 - ln(0.8) = 0.0231.
+
+Effect
+
+small (0.01)
+
+large policy change, reward
+hacking risk
+
+medium
+(0.05-0.1)
+
+typical balance
+
+large (0.5)
+
+policy barely moves
+
+Methods map: how to optimise preferences
+
+6 · Preference Alignment
+
+Method
+
+Needs
+
+Models in memory
+
+Key idea
+
+RLHF (PPO)
+
+pairs → reward model;
+prompts
+
+policy, ref, reward,
+value
+
+online RL with KL penalty
+
+DPO
+
+pairs
+
+policy, ref (or
+adapter-off)
+
+closed-form loss, no RL loop
+
+GRPO
+
+prompts + reward
+function
+
+policy, ref (+ reward
+fn)
+
+group-relative advantages,
+no critic
+
+IPO / KTO / ORPO / SimPO
+
+pairs or good/bad labels
+
+1-2 models
+
+DPO variants (verify)
+
+Rejection sampling / best-of-n
+(RAFT, ReST)
+
+reward model
+
+policy + RM
+
+sample many, SFT on the
+best
+
+Constitutional AI / RLAIF
+
+principles + AI judge
+
+policy + judge
+
+AI generates preferences
+
+Trend: DPO for preference/style/safety with static data; RL with verifiable rewards (GRPO) for reasoning; PPO
+RLHF when you need an online learned reward and have the engineering budget.
+
+Reward hacking and over-optimisation
+• The policy finds ways to score high that
+humans would not endorse
+• Seen as: length inflation, flattery/
+sycophancy, formatting tricks, exploiting
+reward-model blind spots, hard-coding
+test answers
+• Gold-reward studies show the true
+quality rises then falls as KL from the
+reference grows while the proxy reward
+keeps rising
+
+6 · Preference Alignment
+
+Mitigation
+
+How
+
+KL penalty / early stopping
+
+bound distance
+from π_ref
+
+Reward-model ensembles,
+refresh with on-policy data
+
+reduce exploitable
+bias
+
+Length-controlled rewards
+
+penalise or
+normalise length
+
+Verifiable rewards where
+possible
+
+harder to game
+
+Human audits of high-reward
+samples
+
+catch new failure
+modes
+
+Monitor KL, length, reward,
+and a held-out judge
+
+detect divergence
+early
+
+Section 6: key takeaways
+• SFT imitates; preference alignment
+optimises what people prefer
+• Objective: maximise reward − β · KL(π ‖
+π_ref)
+• Data: (prompt, chosen, rejected); onpolicy and clean beats large and noisy
+
+6 · Preference Alignment
+
+• Rewards: learned, verifiable, judgebased, or implicit
+• KL measures drift; estimators k1 and k3;
+β controls the leash
+• Beware reward hacking; monitor KL and
+held-out quality
+
+IN THIS SECTION
+
+DPO fundamentals
+Preference dataset
+Policy model · Reference model
+DPO loss
+Beta parameter
+DPO training with TRL
+
+DPO: Direct Preference
+Optimization
+Preference learning as a simple classification loss, derived from the
+RLHF objective.
+
+DPO in one slide
+• Observation: the KL-regularised RLHF
+objective has a closed-form optimal
+policy
+• That lets us write the reward in terms of
+the policy
+• Plug into the Bradley-Terry preference
+model: the partition function cancels
+• Result: a supervised loss on (prompt,
+chosen, rejected): no reward model, no
+sampling, no RL loop
+
+7 · DPO: Direct Preference Optimization
+
+policy pi_theta
+
+log pi_theta(y|x)
+
+trainable
+
+for y_w and y_l
+
+margin = beta [ (lw - lw_ref)
+- (ll - ll_ref) ]
+
+prompt x
+y_w, y_l
+reference pi_ref
+
+log pi_ref(y|x)
+
+frozen (copy of SFT)
+
+for y_w and y_l
+
+loss = - log sigmoid(margin)
+
+raise the chosen response's likelihood relative to the reference, lower the rejected one's
+
+DPO computes log-ratios against a frozen reference and applies a
+logistic loss
+
+Derivation (1/3): the optimal policy
+• Start from the objective of section 6, for
+one prompt x:
+
+• Maximise over distributions π(y|x);
+introduce a normaliser
+• The maximiser is a reweighted
+reference:
+
+7 · DPO: Direct Preference Optimization
+
+• Responses with high reward are upweighted exponentially, relative to the
+reference
+• Z(x) = Σ_y π_ref(y|x) exp(r(x,y)/β) makes
+it sum to 1: intractable (sum over all
+sequences)
+• β small: sharply concentrated on topreward answers; β large: stays near π_ref
+RLHF approximates π* by RL. DPO
+sidesteps Z(x) algebraically.
+
+Derivation (2/3): the reward in terms of the policy
+
+7 · DPO: Direct Preference Optimization
+
+• Take logs of the optimal policy and
+rearrange for the reward:
+
+• Any reward function corresponds to an
+optimal policy; the policy defines an
+implicit reward
+• Z(x) depends only on the prompt, not on
+the response
+
+• The Bradley-Terry model (section 8) gives
+the probability that y_w beats y_l from a
+reward difference:
+
+In the difference r(x, y_w) − r(x, y_l) the
+term β log Z(x) cancels.
+
+Derivation (3/3): the DPO loss
+
+7 · DPO: Direct Preference Optimization
+
+• Substitute the implicit reward into Bradley-Terry, then minimise the negative loglikelihood of the observed preferences:
+
+• Interpretation: raise the chosen
+response's likelihood relative to the
+reference; lower the rejected one's
+• log π(y|x) = sum of token logprobabilities of the response
+
+• A plain classification loss on pairs: easy
+to implement and stable
+• No reward model, no sampling during
+training, no critic
+
+The preference dataset for DPO
+
+7 · DPO: Direct Preference Optimization
+
+{"prompt": [{"role": "user", "content":
+"Explain overfitting."}],
+"chosen":
+[{"role": "assistant",
+"content": "Overfitting is when ..."}],
+"rejected": [{"role": "assistant",
+"content": "It means the model is big."}]}
+
+Data choice
+
+Guidance
+
+Size
+
+5k to 100k pairs; quality over quantity
+
+On- vs offpolicy
+
+sample both responses from the SFT
+model, then label; reduces distribution
+mismatch
+
+• Conversational or plain-text formats both
+supported by TRL (verify column names)
+• Prompts diverse and representative of
+deployment
+• Start from a model that already did SFT on
+similar data (so chosen/rejected are indistribution)
+
+Label
+quality
+
+filter ties, low-agreement, tiny margins
+
+Length
+
+control length differences between
+chosen and rejected
+
+Truncation
+
+keep prompt+response within
+max_length; do not cut the answers
+differently
+
+Policy model and reference model
+
+7 · DPO: Direct Preference Optimization
+
+• Policy π_θ: trainable; initialised from the
+SFT model
+• Reference π_ref: frozen copy of the
+same SFT model; anchors the implicit
+reward
+• At step 0 both are identical: all log-ratios
+0, margin 0, loss = ln 2 = 0.693
+• Compute π_ref log-probs once
+(precompute) or on the fly
+
+Setup
+
+Memory
+
+Two full models
+
+2x weights simplest
+
+Note
+
+Policy with
+1x weights TRL does this when
+LoRA, reference + adapter ref_model=None
+= adapter
+with PEFT
+disabled
+Precomputed
+reference logprobs
+
+no
+reference
+at train
+time
+
+if the reference is
+fixed
+
+If the reference is not the model the data came
+from, the implicit-reward interpretation
+weakens: sample pairs from the SFT model
+when possible.
+
+DPO loss: worked numbers
+• Chosen: π_θ log-prob −42.0, reference −45.0 ⇒
+log-ratio = +3.0
+• Rejected: π_θ −60.0, reference −58.0 ⇒ log-ratio =
+−2.0
+• β = 0.1: margin = 0.1 x (3.0 − (−2.0)) = 0.5
+
+Gradient weight σ(−margin) = σ(−0.5) = 0.378: how strongly
+this pair still pushes the model.
+
+7 · DPO: Direct Preference Optimization
+
+Situation
+
+margin loss
+
+σ(−margin)
+
+Start (policy = reference)
+
+0.00
+
+0.693 0.500
+
+Learned, β = 0.1
+
+0.50
+
+0.474 0.378
+
+Same log-ratios, β = 0.5
+
+2.50
+
+0.079 0.076
+
+Wrong direction (chosen ⇓,
+rejected ⇑)
+
+-0.60
+
+1.037 0.646
+
+0.69
+0.5
+
+0.50
+
+r(chosen) - r(rejected)
+
+σ maps the margin to a probability
+
+What the DPO gradient does
+• Δ = implicit reward margin; σ(−Δ) is large
+when the model ranks the pair wrongly
+• Increase log π(y_w), decrease log π(y_l),
+weighted by how wrong the model
+currently is
+• Easy pairs (large margin) stop
+contributing: a built-in curriculum
+
+7 · DPO: Direct Preference Optimization
+
+Example. Margin +2.5 (β = 0.5 case): weight
+0.076, almost no gradient. Margin −0.6:
+weight 0.646, strong push.
+Both terms can lower the likelihood of both
+responses while their difference grows
+(likelihood displacement); see pitfalls.
+
+The beta parameter
+• β scales the implicit reward β log(π/
+π_ref) and equals the KL strength of the
+underlying objective
+• Small β (0.01-0.05): the policy may move
+far from the reference; risk of drift,
+degraded fluency, over-optimisation
+• Large β (0.3-0.5): stays close; small
+improvements, safer
+• Default β = 0.1; tune on a held-out judge
+and quality metrics
+
+7 · DPO: Direct Preference Optimization
+
+Margin for the same log-ratios
+
+Loss
+
+0.1
+
+0.50
+
+0.474
+
+0.5
+
+2.50
+
+0.079
+
+Example. The same policy shift looks 5x
+more convincing with β = 0.5, so the loss
+saturates earlier: with large β the model
+needs to move less to fit the pairs.
+
+Monitoring DPO training
+
+7 · DPO: Direct Preference Optimization
+
+Metric
+
+Meaning
+
+Healthy
+
+rewards/chosen
+
+β log(π/π_ref) on chosen
+
+rises slowly (or stays near 0)
+
+rewards/rejected
+
+same for rejected
+
+decreases
+
+rewards/margins
+
+chosen − rejected
+
+increases
+
+rewards/accuracies
+
+fraction with positive
+margin
+
+rises to about 0.65-0.9 (not 1.0 too
+fast)
+
+loss
+
+−log σ(margin)
+
+falls from 0.693
+
+logps/chosen
+
+policy log-prob of chosen
+
+watch if it falls a lot (displacement)
+
+KL to reference, response length, judge win drift and quality
+rate
+
+stable; length not exploding
+
+Training accuracy near 100% with falling chosen log-probs often means overfitting or
+displacement, not success. Check a held-out judge.
+
+DPO training with TRL
+
+7 · DPO: Direct Preference Optimization
+
+from datasets import load_dataset
+from peft import LoraConfig
+from trl import DPOConfig, DPOTrainer
+pairs = load_dataset("json", data_files={"train": "prefs_train.jsonl", "validation": "prefs_val.jsonl"})
+# `model` and `tok`: the SFT model (e.g. SFT adapter merged, or loaded in 4-bit) and its tokenizer
+args = DPOConfig(output_dir="dpo-out", beta=0.1, learning_rate=5e-6, num_train_epochs=1,
+per_device_train_batch_size=2, gradient_accumulation_steps=16, lr_scheduler_type="cosine",
+warmup_ratio=0.1,
+max_length=1024, bf16=True, gradient_checkpointing=True, logging_steps=10, eval_strategy="steps",
+eval_steps=100)
+trainer = DPOTrainer(model=model, ref_model=None,
+# None + PEFT: the reference is the model with the adapter disabled
+args=args, train_dataset=pairs["train"], eval_dataset=pairs["validation"], processing_class=tok,
+peft_config=LoraConfig(r=16, lora_alpha=32, target_modules="all-linear", task_type="CAUSAL_LM"))
+trainer.train(); trainer.save_model("dpo-out/adapter")
+
+Illustrative; argument names vary between TRL versions (verify). Needs a GPU.
+
+DPO hyper-parameters and recipe
+
+7 · DPO: Direct Preference Optimization
+
+1. Do SFT on good demonstrations
+0.1 (0.01 to 0.5)
+2. Build preference pairs (on-policy if
+Learning rate 5e-7 full FT; 5e-6 to 5e-5 with LoRA
+possible); audit them
+Epochs
+1 to 3 (often 1)
+3. Train DPO with small LR, 1 epoch
+Effective
+32 to 128 pairs
+4. Evaluate: judge win rate vs SFT, safety
+batch
+set, regressions, length
+Max length
+enough for prompt + longest
+5. Adjust β, LR, data; repeat
+response
+Parameter
+
+Typical
+
+Warm-up
+
+10%
+
+LoRA r
+
+16 to 64
+
+Precision
+
+bf16
+
+DPO is much more sensitive to learning
+rate than SFT: too high and quality
+collapses.
+
+DPO pitfalls and fixes
+
+7 · DPO: Direct Preference Optimization
+
+Pitfall
+
+Why
+
+Fix
+
+Likelihood
+displacement
+
+loss only fixes the difference; both
+likelihoods can fall
+
+add an SFT/NLL term on chosen (RPO), lower
+LR, better pairs
+
+Length bias
+
+chosen answers are longer; model
+learns verbosity
+
+length-normalised variants (SimPO), lengthbalanced data, length monitoring
+
+Off-policy
+mismatch
+
+pairs from another model
+
+re-sample from the SFT model, iterative/online
+DPO
+
+Label noise
+
+annotator disagreement
+
+filter, soften labels (conservative DPO), larger β
+
+Overfitting
+
+multiple epochs on small data
+
+1 epoch, early stop on judge metric
+
+Wrong reference
+
+reference differs from SFT model
+
+use the exact SFT checkpoint
+
+Memory
+
+two sets of log-probs
+
+LoRA with adapter-off reference, precompute
+
+DPO vs RLHF and the DPO family
+
+7 · DPO: Direct Preference Optimization
+
+DPO
+
+RLHF (PPO)
+
+Variant
+
+Change (verify)
+
+Reward
+model
+
+none (implicit)
+
+explicit, trained
+
+IPO
+
+squared loss; more robust to
+overfitting
+
+Online
+sampling
+
+no (offline pairs) yes (on-policy)
+
+KTO
+
+uses thumbs up/down labels, not
+pairs
+
+Models in
+memory
+
+1-2
+
+ORPO
+
+SFT + odds-ratio penalty, no
+reference model
+
+Stability /
+simplicity
+
+high
+
+fragile, many knobs
+
+SimPO
+
+length-normalised reward, no
+reference, margin
+
+Reward
+hacking
+
+limited by data
+
+major concern
+
+Online / iterative re-sample pairs from the current
+DPO
+policy
+
+Best for
+
+style,
+preferences,
+safety
+
+online improvement,
+verifiable tasks
+
+Section 7: key takeaways
+• DPO turns RLHF into supervised learning
+on pairs
+• Loss = −log σ(β[(logπ/π_ref)(y_w) −
+(logπ/π_ref)(y_l)])
+• Needs SFT policy and a frozen reference;
+loss starts at ln 2
+
+7 · DPO: Direct Preference Optimization
+
+• β = KL strength; default 0.1; tune
+carefully
+• Very low learning rate; usually 1 epoch
+• Watch length bias and likelihood
+displacement; evaluate with a judge and
+humans
+
+IN THIS SECTION
+
+Reward model fundamentals
+Reward model training
+Pairwise ranking
+Bradley-Terry model
+Reward model evaluation
+
+Reward Modeling
+Learning a scalar score for 'how good is this response' from human
+comparisons.
+
+Reward model fundamentals
+• A reward model (RM) maps (prompt x,
+response y) → scalar r(x, y)
+• Trained from human comparisons, then
+used as a proxy for human judgement in
+RLHF, best-of-n and evaluation
+• Architecture: the language-model
+backbone (often the SFT model) with the
+LM head replaced by a linear head with
+1 output
+• The score is read at the last token of the
+response (EOS)
+
+8 · Reward Modeling
+
+[prompt tokens ... response tokens ...
+EOS]
+| transformer (causal)
+hidden state at EOS --linear(d, 1)-->
+r(x, y)
+Initialise from the SFT model; the head
+starts random.
+
+RM quality caps the quality of everything
+downstream: garbage reward, garbage
+policy.
+
+Pairwise ranking data
+• Annotators compare or rank responses;
+comparisons are easier and more
+consistent than absolute scores
+• A ranking of K responses gives C(K, 2)
+pairs: K = 4 gives 6 pairs, K = 9 gives 36
+• InstructGPT trains all pairs of one
+prompt together in a single batch
+element to avoid overfitting to
+correlated pairs (verify)
+• Each training example: (prompt,
+
+8 · Reward Modeling
+
+K responses
+
+Pairs C(K,2)
+
+Pairs from the same prompt are correlated:
+split train/validation by prompt, not by pair.
+
+chosen, rejected)
+
+The Bradley-Terry model
+
+• Each item has a latent strength r; the win
+probability depends on the difference
+• Used for chess (Elo is its relative), sports
+rankings, and LLM arenas
+• Assumes a single scalar quality and
+transitivity; real preferences are noisier
+and context-dependent
+
+8 · Reward Modeling
+
+r_i − r_j
+
+P(i beats j)
+
+0.500
+
+0.5
+
+0.622
+
+0.731
+
+0.881
+
+0.953
+
+0.993
+
+Example. Chosen has reward 1.2, rejected
+0.4: difference 0.8, so the model predicts P =
+0.690 that chosen wins. Only differences
+matter: adding a constant to all rewards
+changes nothing.
+
+Pairwise ranking loss
+
+• It is the negative log-likelihood of the
+human choice under Bradley-Terry
+• Same shape as the DPO loss, but with an
+explicit reward network
+• Because only differences matter, rewards
+can drift: add a small centering penalty
+(e.g. mean(r)²) to keep them near zero
+
+8 · Reward Modeling
+
+Rewards (chosen, rejected)
+
+P(correct)
+
+loss
+
+(1.2, 0.4): correct order
+
+0.690
+
+0.371
+
+(0.4, 1.2): reversed order
+
+0.310
+
+1.171
+
+(0.5, 0.5): no preference
+
+0.500
+
+0.693
+
+0.69
+0.5
+
+0.50
+
+r(chosen) - r(rejected)
+
+Probability as a function of the reward difference
+
+Reward model training details
+
+8 · Reward Modeling
+
+Item
+
+Practice
+
+Initialisation
+
+SFT model (or base); replace LM head with a scalar head
+
+Learning rate
+
+about 1e-5 (full) or 1e-4 (LoRA); lower than SFT
+
+Epochs
+
+1 (at most 2): RMs overfit fast on small noisy data
+
+Batch
+
+large effective batch (64+); group pairs by prompt
+
+Max length
+
+cover prompt + longest response; do not truncate the response differently for chosen/
+rejected
+
+Margin
+variants
+
+subtract a margin that depends on rating strength (as in Llama 2) to separate clear wins
+
+Regularisation
+
+reward centering, weight decay, ensembles of several RMs
+
+Precision
+
+bf16; value head in fp32 for stability
+
+Padding
+
+read the hidden state at the last non-pad token
+
+Reward model training with TRL
+
+8 · Reward Modeling
+
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from peft import LoraConfig
+from trl import RewardConfig, RewardTrainer
+tok = AutoTokenizer.from_pretrained("sft-model"); tok.pad_token = tok.pad_token or tok.eos_token
+model = AutoModelForSequenceClassification.from_pretrained("sft-model", num_labels=1,
+torch_dtype="bfloat16")
+# scalar head
+model.config.pad_token_id = tok.pad_token_id
+args = RewardConfig(output_dir="rm-out", num_train_epochs=1, per_device_train_batch_size=4,
+gradient_accumulation_steps=8,
+learning_rate=1e-5, bf16=True, max_length=1024, eval_strategy="steps", eval_steps=100,
+logging_steps=10,
+center_rewards_coefficient=0.01)
+# keeps rewards near zero (verify name in your
+version)
+trainer = RewardTrainer(model=model, args=args, processing_class=tok,
+train_dataset=pairs["train"], eval_dataset=pairs["validation"],
+# prompt/chosen/
+rejected
+peft_config=LoraConfig(r=16, lora_alpha=32, task_type="SEQ_CLS", target_modules="alllinear"))
+trainer.train()
+
+Illustrative; argument names and dataset format differ by TRL version (verify).
+
+Evaluating a reward model
+• Pairwise accuracy on held-out human
+preferences: fraction where r(chosen) >
+r(rejected). Typical: 65-80% on noisy human
+data (agreement ceiling!), higher on synthetic/
+judged data
+• Calibration: does σ(Δ) match the empirical win
+rate?
+• Benchmarks such as RewardBench (verify)
+across chat, safety, reasoning
+• Best-of-n test: sample n responses, pick the
+top RM score; does a judge/human prefer it?
+(the real test)
+
+8 · Reward Modeling
+
+Diagnostic
+
+Why
+
+Correlation of reward with length bias is the commonest
+length
+exploit
+Out-of-distribution
+prompts
+
+RM may be confident but
+wrong
+
+Score margin vs
+agreement
+
+high-margin pairs should be
+right more often
+
+Per-category accuracy
+
+safety, code, maths behave
+differently
+
+Stability across seeds /
+ensemble spread
+
+uncertainty estimate
+
+Example. RM accuracy 72% when two annotators
+agree only 75% of the time is near the ceiling: more
+RM training will not help; better data will.
+
+Reward over-optimisation (Goodhart)
+• The RM is a proxy: it is accurate near the
+data it saw and exploitable elsewhere
+• RL pushes the policy off-distribution to
+where the RM is wrong but confident
+• Observed: proxy reward keeps rising
+while gold (true) quality rises, plateaus,
+then falls as KL grows
+• Larger RMs and more RM data move the
+peak later but do not remove it
+
+8 · Reward Modeling
+
+Mitigation
+
+Effect
+
+KL penalty / early stopping
+on KL budget
+
+stay in the RM's
+reliable region
+
+RM ensembles, take min or penalise uncertainty
+mean-minus-std
+Periodic RM refresh with
+on-policy labels
+
+close the distribution
+gap
+
+Length-controlled scoring
+
+remove the easy
+exploit
+
+Combine with verifiable
+checks
+
+anchor to ground
+truth
+
+Outcome vs process reward models
+Outcome RM
+(ORM)
+
+Process RM (PRM)
+
+Scores
+
+the final
+answer/
+response
+
+each reasoning step
+
+Labels
+
+cheap (final
+answer
+correct?)
+
+expensive (step-level
+human or
+automatic)
+
+Credit
+assignment
+
+sparse, coarse
+
+dense, precise
+
+Use
+
+RLHF, best-of-n reasoning search, RL
+for maths/code
+
+Risk
+
+rewards lucky
+guesses
+
+8 · Reward Modeling
+
+• Verifiable rewards (exact answer, unit
+tests) replace a learned ORM when the
+task is checkable
+• Modern reasoning RL (GRPO, section 11)
+often uses rule-based outcome rewards,
+avoiding a neural RM and its hacking
+surface
+• PRM-style ideas: PRM800K / MathShepherd (verify)
+
+annotation cost,
+step-boundary
+ambiguity
+
+Section 8: key takeaways
+• RM = LM backbone + scalar head at the
+last token
+• Bradley-Terry: P(i ≻ j) = σ(r_i − r_j)
+• Loss = −log σ(r(chosen) − r(rejected));
+train 1 epoch
+
+8 · Reward Modeling
+
+• Evaluate: held-out accuracy (ceiling by
+annotator agreement), calibration, bestof-n, length correlation
+• Expect over-optimisation: use KL,
+ensembles, refresh
+• Verifiable rewards avoid many RM failure
+modes
+
+IN THIS SECTION
+
+RLHF: Reinforcement
+Learning from Human
+Feedback
+Optimise the language model against a reward, online, with a
+
+RL fundamentals
+Policy and reward
+Reference model
+Value model / critic
+Advantage function
+KL penalty
+RLHF training pipeline
+
+leash.
+
+RL fundamentals for language models
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+RL concept
+
+In an LLM
+
+Agent / policy π_θ(a|s)
+
+the language model; a distribution over the next token
+
+State s_t
+
+prompt + tokens generated so far
+
+Action a_t
+
+the next token (vocabulary of 30k to 250k choices)
+
+Transition
+
+append the token (deterministic)
+
+Episode
+
+one full response, ending at EOS
+
+Reward
+
+usually one scalar at the end (reward model), plus per-token KL penalties
+
+Return R
+
+total reward of the episode
+
+Goal
+
+maximise expected return: J(θ) = E_{τ∼π_θ}[R(τ)]
+
+Why RL and not SFT? Reward is only available after generating the whole response; sampling from
+your own policy is what makes RL online.
+
+Policy and reward
+
+• The policy samples a response token by
+token (temperature 1 for exploration)
+• The reward model scores the finished
+response: sparse reward
+• Credit assignment: which of the 200
+tokens deserved the reward? This is why
+a value model is used
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Example. A 200-token response gets reward
++1.3. Without a critic every token shares +1.3
+(high variance); with a critic each token's
+advantage reflects whether it made success
+more likely than expected.
+
+Sparse reward + long horizons = highvariance gradients. Advantages and KL
+shaping are the fix.
+
+The reference model
+• Frozen copy of the SFT model
+• Used only to compute log-probs for the
+KL penalty (per token)
+• Keeps the policy fluent and near the
+demonstrated behaviour; prevents
+reward hacking by drift and gibberish
+that fools the reward model
+• Memory: one extra model forward pass
+per rollout (no gradients)
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Without KL
+
+With KL
+
+policy collapses to RM improves within a trust
+exploits
+region
+fluency degrades
+
+fluency kept
+
+entropy collapses (one diversity retained
+answer)
+reward high, quality
+low
+
+reward and quality track
+more closely
+
+With LoRA, the reference can be the same
+model with the adapter disabled: no extra
+weights in memory.
+
+The value model (critic)
+• V_ψ(s_t): predicted expected future
+reward from the state after t tokens
+• Same architecture as the policy (or
+shares the backbone) with a scalar value
+head per token
+• Often initialised from the reward model
+• Trained by regression: L_V = (V_ψ(s_t) −
+R_t)² where R_t is the return target
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+• Provides the baseline for advantages
+• Costs another full-size model in memory
+and compute
+• GRPO (section 11) removes it
+
+The advantage function
+
+• Q: expected return if we take token a_t
+now; V: expected return from s_t under
+the current policy
+• A > 0: this token was better than
+average, increase its probability
+• A < 0: worse than average, decrease it
+• Subtracting V (a baseline) leaves the
+gradient unbiased and cuts variance
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Example. State value V = 0.60. The sampled
+token leads to expected return 0.75: A =
++0.15 (slight push up). Another token leads
+to 0.20: A = −0.40 (push down).
+In practice A_t is estimated with GAE from
+rewards and value predictions (section 10).
+
+KL penalty and the shaped reward
+
+• Every token pays a KL tax; the reward
+model's score arrives at the last token
+• Summed over the response, the penalty
+≈ β · KL(π ‖ π_ref) (sequence level)
+• A controller adjusts β to hit a target KL;
+monitor the actual KL each step
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Example. Token with π = 0.5, π_ref = 0.4, β =
+0.05: log-ratio 0.223, penalty = −0.0112. Over
+200 tokens with similar ratios: about −2.2,
+comparable to a reward of 1 to 3: β sets
+what the policy may trade.
+
+The RLHF pipeline
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Reward model
+score
+r(x,y) policy generates the next batch
+updated
+
+Prompts
+
+Policy
+generates
+
+Reference model
+KL penalty
+
+Advantages
+GAE
+
+PPO update
+
+Value model
+V(s) per token
+4 models in memory: policy, reference, reward model, value model
+Rollouts, scoring, KL penalty, value estimates, advantages, PPO update
+
+1. Stage 1 - SFT: demonstrations → reference/initial policy
+2. Stage 2 - Reward model: preference pairs → RM
+3. Stage 3 - RL (PPO): optimise the policy against RM − β KL
+
+• Stages 2 and 3 can be repeated with fresh on-policy
+preferences
+• Data flows: prompts only in stage 3 (no new labels)
+
+One RLHF iteration, step by step
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+1. Sample prompts (batch of 64-512) from the prompt set
+2. Rollout: the policy generates one or more responses per prompt (batched generation,
+often with vLLM)
+3. Score each response with the reward model; compute log-probs under policy and
+reference
+4. Per-token reward = −β (log π − log π_ref) plus the RM score at the last token
+5. Value model predicts V(s_t); compute advantages with GAE and return targets
+6. PPO update: a few epochs of minibatch gradient steps on the clipped objective (policy) and
+MSE (value)
+7. Log: mean reward, KL, entropy, response length, clip fraction; evaluate on held-out
+prompts
+8. Repeat with the updated policy
+Each iteration is generate → score → learn. Generation dominates wall-clock time.
+
+Memory and compute of RLHF
+Policy
+
+Reference
+
+trained (gets gradients)
+
+frozen
+
+Reward model
+
+Value model
+
+frozen
+
+trained (gets gradients)
+
+about 4x the memory of one model, plus optimizer states for two
+
+Four large models take part
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Full finetuning
+
+LoRA + shared base
+
+Policy (trained)
+
+112 GB
+training state
+
+14 GB base +
+adapter
+
+Reference
+
++14 GB
+
+0 (adapter
+disabled)
+
+Reward model
+
++14 GB
+
++14 GB
+
+Value model
+
++112 GB
+
+head on the shared
+backbone
+
+7B example
+
+Total weights + ~250 GB
+states
+
+~30 GB
+
+Plus activations, generation KV cache and rollout
+buffers. Practical stacks use LoRA, 8-bit optimizers,
+sharding (ZeRO/FSDP) and separate generation
+servers.
+
+RLHF hyper-parameters (typical)
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Parameter
+
+Typical
+
+Notes
+
+Policy learning rate
+
+1e-6 to 1e-5
+
+very small: RL is unstable
+
+Value learning rate
+
+1e-5 to 5e-5
+
+often larger than policy
+
+KL coefficient β
+
+0.01 to 0.2 (adaptive)
+
+target KL a few nats per sequence (verify)
+
+Clip range ε
+
+0.2
+
+PPO standard
+
+GAE γ, λ
+
+1.0, 0.95
+
+γ = 1 for finite episodes
+
+PPO epochs per batch
+
+1 to 4
+
+more risks off-policy drift
+
+Rollout batch
+
+64 to 512 prompts
+
+bigger is stabler
+
+Samples per prompt
+
+1 to 4
+
+Sampling temperature
+
+1.0
+
+exploration; do not lower
+
+Max new tokens
+
+256 to 1024
+
+limits length exploits
+
+Why RLHF is hard
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+Challenge
+
+Symptom
+
+Mitigation
+
+Instability
+
+reward collapses, huge KL spikes,
+NaNs
+
+small LR, grad clipping, advantage whitening, early
+stop on KL
+
+Reward hacking
+
+length explosion, flattery, odd
+formatting
+
+KL, RM ensembles, length control, audits
+
+Cost
+
+4 models, long generations
+
+LoRA, vLLM for rollouts, smaller RM, async
+generation
+
+Credit
+assignment
+
+slow learning with sparse reward
+
+good value model, GAE, process rewards
+
+Reward model
+drift
+
+RM wrong on new policy outputs
+
+refresh with on-policy comparisons
+
+Evaluation
+
+reward is not quality
+
+held-out judge, humans, safety sets
+
+Engineering
+
+many knobs and silent bugs
+
+use tested frameworks; log everything
+
+SFT vs DPO vs RLHF vs GRPO
+SFT
+
+DPO
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+RLHF (PPO)
+
+GRPO
+
+Signal
+
+demonstrations preference
+pairs
+
+learned reward
+
+any reward function
+
+Online (self-generated
+data)
+
+no
+
+no (offline)
+
+yes
+
+yes
+
+Models
+
+1-2
+
+1-2 (+reward fn)
+
+Reward model
+
+none
+
+implicit
+
+explicit
+
+optional / rule-based
+
+Critic
+
+none
+
+none
+
+yes
+
+none
+
+Stability / ease
+
+easiest
+
+easy
+
+hard
+
+moderate
+
+Best for
+
+format, skills
+
+style, safety,
+taste
+
+general alignment at
+scale
+
+reasoning, verifiable
+tasks
+
+Section 9: key takeaways
+• LLM as RL: state = prefix, action = token,
+episode = response
+• Reward arrives at the end; KL to the
+reference is paid per token
+• Value model gives baselines: advantage
+A=Q−V
+
+9 · RLHF: Reinforcement Learning from Human Feedback
+
+• Pipeline: SFT → reward model → PPO
+against RM − β KL
+• Four models, high cost, fragile:
+engineering matters
+• Next: the PPO algorithm itself
+
+IN THIS SECTION
+
+Policy gradient
+Actor-critic
+Generalized Advantage Estimation (GAE)
+Clipped objective
+PPO training loop
+PPO for LLMs
+
+PPO: Proximal Policy
+Optimization
+A stable policy-gradient algorithm: improve, but not too much per
+step.
+
+Policy gradient
+
+• REINFORCE: raise the log-probability of
+actions in proportion to the return they
+led to
+• Works with sampled trajectories: no
+model of the environment
+• Unbiased but very noisy
+
+10 · PPO: Proximal Policy Optimization
+
+Example. Two tokens with equal probability
+(0.5, 0.5), logits (0, 0). Sample token 1 and
+receive return +1. ∇_logits log π(1) = onehot
+− π = (−0.5, +0.5). With step 0.1: logits
+(−0.05, +0.05), so π(1) = σ(0.1) = 0.525: the
+rewarded token became more likely.
+
+Variance reduction with a baseline
+
+• Subtracting any baseline b(s) that does
+not depend on the action leaves the
+expected gradient unchanged
+• Choose b(s) = V(s): the multiplier
+becomes the advantage
+• Without a baseline every response with
+positive reward is reinforced, even bad
+ones
+
+10 · PPO: Proximal Policy Optimization
+
+Return R
+
+Baseline V
+
+Multiplier
+
++1.0
+
+0 (none)
+
++1.0 (reinforce)
+
++1.0
+
+0.9
+
++0.1 (almost no change)
+
++0.5
+
+0.9
+
+−0.4 (discourage)
+
+Better-than-expected matters, not betterthan-zero.
+
+Actor-critic
+• Actor: the policy π_θ (the LLM)
+• Critic: value function V_ψ that estimates
+future reward
+• Critic enables bootstrapped advantage
+estimates without waiting for the
+episode to end
+
+10 · PPO: Proximal Policy Optimization
+
+Estimator
+
+Bias
+
+Variance
+
+Monte Carlo return R_t
+
+none
+
+high
+
+One-step TD δ_t
+
+high (if V
+wrong)
+
+low
+
+GAE(λ)
+
+tunable
+
+tunable
+
+Generalized Advantage Estimation (GAE)
+
+• λ = 0: one-step TD (low variance, biased);
+λ = 1: Monte Carlo (unbiased, high
+variance)
+• Typical γ = 1.0 (finite episodes), λ = 0.95
+• Computed backwards over the response
+
+10 · PPO: Proximal Policy Optimization
+
+step t=0
+
+step t=1
+
+step t=2
+
+r=0 V=0.4
+
+r=0 V=0.5
+
+r=1 V=0.7
+
+delta = 0.095
+
+delta = 0.193
+
+delta = 0.300
+
+A = 0.542
+
+A = 0.475
+
+A = 0.300
+
+gamma = 0.99, lambda = 0.95: A_t = delta_t + gamma lambda A_(t+1) (computed backwards)
+
+Three-step trajectory: γ = 0.99, λ = 0.95
+
+GAE worked example
+• Rewards r = (0, 0, 1), values V = (0.4, 0.5,
+0.7), V after the end = 0, γ = 0.99, λ =
+0.95
+• δ₂ = 1 + 0 − 0.7 = 0.300
+• δ₁ = 0 + 0.99 x 0.7 − 0.5 = 0.193
+• δ₀ = 0 + 0.99 x 0.5 − 0.4 = 0.095
+
+10 · PPO: Proximal Policy Optimization
+
+• A₂ = δ₂ = 0.300
+• A₁ = 0.193 + (0.99 x 0.95) x 0.300 = 0.475
+• A₀ = 0.095 + 0.9405 x 0.475 = 0.542
+The final reward (+1) is spread backwards
+over earlier tokens through the value
+estimates: earlier tokens get credit too,
+decayed by γλ.
+Return targets for the critic: Ĥ_t = A_t + V(s_t).
+
+Why not plain policy gradient? Trust regions
+
+10 · PPO: Proximal Policy Optimization
+
+• Policy gradients use data from the
+current policy; after a big update the
+data is stale
+• A step that is too large can collapse the
+policy (performance can fall and never
+recover)
+• TRPO: maximise improvement subject to
+KL(π_old ‖ π_new) ≤ δ: stable but
+complex (second-order)
+• PPO: first-order approximation using a
+clipped objective: simple and robust
+
+• The ratio lets us reuse rollouts for
+several gradient steps (importance
+sampling)
+• Unclipped, maximising r A can push r far
+from 1
+
+The PPO clipped objective
+
+10 · PPO: Proximal Policy Optimization
+
+advantage A > 0 (good action)
+
+advantage A < 0 (bad action)
+
+• ε = 0.2: ratios outside [0.8, 1.2] stop
+contributing
+• A > 0: increase the probability, but gain
+stops above 1+ε
+• A < 0: decrease it, flat below 1−ε
+• The min makes the objective a
+pessimistic bound: it never rewards
+moving far from the old policy
+
+r = 0.8
+
+r = 1.0
+
+r = 1.2
+
+r = 0.8
+
+r = 1.0
+
+r = 1.2
+
+grey: r x A (unclipped) purple: min( r A , clip(r, 0.8, 1.2) A ) epsilon = 0.2
+
+Clipped objective for positive and negative advantage
+
+Clipping: worked numbers (ε = 0.2)
+
+ratio r r · A clipped objective gradient?
+
++2 0.5
+
++1.0 +1.0
+
+yes
+
++2 0.7
+
++1.4 +1.4
+
+yes
+
++2 1.0
+
++2.0 +2.0
+
+yes
+
++2 1.5
+
++3.0 +2.4
+
+none (clipped)
+
+-2 0.5
+
+-1.0 -1.6
+
+none (clipped)
+
+-2 0.7
+
+-1.4 -1.6
+
+none (clipped)
+
+-2 1.0
+
+-2.0 -2.0
+
+yes
+
+-2 1.5
+
+-3.0 -3.0
+
+yes
+
+10 · PPO: Proximal Policy Optimization
+
+• A = +2, r = 1.5: unclipped 3.0, objective
+capped at 1.2 x 2 = 2.4: no more
+incentive to raise this token
+• A = −2, r = 0.5: objective floored at 0.8 x
+(−2) = −1.6: no more push down
+• A = −2, r = 1.5: not clipped (−3.0): a
+mistake is still penalised fully
+• Clipping stops going too far in the good
+direction; it never hides errors
+
+The full PPO loss
+Term
+
+Role
+
+10 · PPO: Proximal Policy Optimization
+
+Typical
+
+−L^CLIP policy improvement
+(maximise L^CLIP)
+
+ε = 0.2
+
+c₁ L_V
+
+critic regression,
+optionally clipped
+
+c₁ = 0.1 to 0.5
+
+−c₂ H
+
+entropy bonus: keep
+exploring
+
+c₂ = 0 to 0.01
+(often 0 for
+LLMs)
+
+• For LLMs the KL penalty to the reference
+is in the reward (shaped reward), not an
+extra loss term (some implementations
+use a KL loss instead)
+• Advantage normalisation (mean 0, std 1
+per batch) is standard
+• Gradient clipping at 1.0
+• Monitor clip fraction: fraction of tokens
+with |r − 1| > ε; 0.1-0.3 is typical
+
+The PPO training loop
+
+10 · PPO: Proximal Policy Optimization
+
+for iteration in range(num_iterations):
+# 1. COLLECT: run the CURRENT policy
+batch = []
+for prompt in sample_prompts(B):
+response, logp_old, values = policy_rollout(prompt)
+# old log-probs and V(s_t) recorded
+reward = reward_fn(prompt, response) - beta * (logp_old - logp_ref)
+# per-token shaped reward
+adv, ret = gae(reward, values, gamma, lam)
+# advantages and return targets
+batch.append((prompt, response, logp_old, adv, ret))
+adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+# normalise advantages
+# 2. OPTIMISE: reuse the batch for K epochs of minibatch SGD
+for epoch in range(K):
+for mb in minibatches(batch):
+ratio = exp(logp_new(mb) - mb.logp_old)
+pg = -min(ratio * mb.adv, clip(ratio, 1 - eps, 1 + eps) * mb.adv).mean()
+vf = (value_new(mb) - mb.ret).pow(2).mean()
+(pg + c1 * vf - c2 * entropy(mb)).backward(); clip_grad_norm_(params, 1.0); opt.step();
+opt.zero_grad()
+
+Pseudocode. Key idea: collect with the old policy, update several times with the ratio, then discard the data.
+
+PPO for LLMs: what is special
+Aspect
+
+10 · PPO: Proximal Policy Optimization
+
+In LLM PPO
+
+Action space the whole vocabulary; one token = one action
+Horizon
+
+response length (hundreds of steps)
+
+Reward
+
+RM score at the final token + per-token KL penalty
+
+Critic
+
+value head over the transformer; per-token V(s_t)
+
+γ, λ
+
+γ = 1.0, λ = 0.95
+
+Masking
+
+advantages and losses only on response tokens; mask prompt and padding
+
+Rollouts
+
+generate with temperature 1.0 up to max length or EOS
+
+Stability
+tools
+
+advantage whitening, value clipping, reward scaling/whitening, KL controller, early stop if
+KL too high
+
+Throughput
+
+generation dominates; use fast inference engines for rollouts
+
+Implementation details that matter
+• Advantage normalisation per batch
+• Value loss clipping and a separate (higher)
+LR for the critic
+• Reward whitening / scaling so the RM
+scale does not dominate β
+• Mask padding and prompt; compute logprobs in fp32
+• Same sampling settings in rollout and in
+log-prob computation (temperature!)
+
+10 · PPO: Proximal Policy Optimization
+
+• Early stopping on approximate KL within
+PPO epochs (stop the epoch loop if
+KL(π_old ‖ π_new) > target)
+• Log: reward, KL, entropy, clip fraction,
+value loss, response length, explained
+variance of the critic
+• Evaluate on held-out prompts with a
+judge, not just the reward
+• Seeds matter: run a few; report variance
+Many PPO failures are silent bugs (masking, offby-one in shifted log-probs, mismatched
+sampling temperature). Unit-test each
+component.
+
+PPO in practice: tools and status
+• TRL provides PPO for RLHF; its PPO API
+has been restructured across versions:
+read the docs for your version before
+copying examples
+• Other stacks: OpenRLHF, verl,
+DeepSpeed-Chat, NeMo-Aligner (verify
+features), many using vLLM for
+generation
+• Industry trend: for verifiable tasks,
+GRPO-style methods are popular
+because they drop the critic
+
+10 · PPO: Proximal Policy Optimization
+
+Decision
+
+Prefer
+
+Static preference data, limited
+compute
+
+DPO
+
+Verifiable reward, reasoning
+
+GRPO / RLVR
+
+Learned reward, online, large scale
+team
+
+PPO RLHF
+
+Need a baseline for credit
+assignment
+
+PPO with
+critic
+
+Section 10: key takeaways
+• Policy gradient: raise log-prob of actions
+by return; subtract a baseline to get the
+advantage
+• Actor-critic + GAE(γ, λ) estimates
+advantages: A_t = δ_t + γλA_{t+1}
+• Ratio r = π_θ / π_old reuses rollouts
+
+10 · PPO: Proximal Policy Optimization
+
+• Clipping min(rA, clip(r, 1−ε, 1+ε)A) limits
+each update
+• LLM PPO: token actions, sparse reward,
+per-token KL, value head
+• Hard to tune; GRPO removes the critic
+(next)
+
+IN THIS SECTION
+
+GRPO: Group Relative
+Policy Optimization
+
+GRPO fundamentals
+PPO vs GRPO
+Group sampling
+Reward calculation
+Relative advantage
+KL regularization
+GRPO training loop
+Reasoning model training
+
+RL without a critic: compare each answer with its siblings.
+
+GRPO fundamentals
+• Introduced in DeepSeekMath (2024) and
+used to train DeepSeek-R1 (verify
+details)
+• A PPO variant that removes the value
+model
+• Idea: for each prompt sample a group of
+G answers; the group's average reward
+is the baseline
+• Advantage of an answer = how much
+better than its siblings
+• Works naturally with verifiable rewards
+(math, code, formats)
+
+11 · GRPO: Group Relative Policy Optimization
+
+o1 ~ pi_old
+
+r=1
+
+o2 ~ pi_old
+
+r=0
+
+A = +1.0
+
+A = -1.0
+update
+pi
+
+(r - mean) / std
+within the group
+
+Prompt x
+o3 ~ pi_old
+
+r=0
+
+A = -1.0
+
+o4 ~ pi_old
+
+r=1
+
+A = +1.0
+
+mean = 0.5, std = 0.5 for rewards (1, 0, 0, 1)
+
+Group sampling, reward, normalisation, update
+
+PPO versus GRPO
+
+11 · GRPO: Group Relative Policy Optimization
+
+PPO (RLHF)
+
+GRPO
+
+Critic / value model
+
+yes (same size as the policy)
+
+none
+
+Baseline
+
+learned V(s_t)
+
+mean reward of the group of G samples
+
+Advantage
+
+token-level via GAE
+
+sequence-level, same for all tokens of an answer
+
+Samples per prompt
+
+1 to 4
+
+G = 4 to 64 (e.g. 8 or 16)
+
+Reward
+
+learned reward model (+KL)
+
+any function; rule-based common
+
+KL to reference
+
+in the reward (per token)
+
+in the loss (k3 estimator)
+
+Memory
+
+policy + ref + RM + value
+
+policy + ref (+ reward function)
+
+Strength
+
+dense credit assignment
+
+simple, stable, cheap; no critic to train
+
+Weakness
+
+complex, expensive
+
+coarse credit; needs variance in the group
+
+GRPO trades a critic for more samples per prompt: generation is cheaper than training a second
+giant model.
+
+Group sampling
+• For each prompt q, sample G outputs
+o₁ ... o_G from the old policy π_old at
+temperature about 1.0
+• Larger G: better baseline estimate and
+more chance of a mix of right and wrong
+answers; more generation cost
+• Total generations per step = prompts per
+step x G
+• Outputs in a group should be diverse: do
+not lower the temperature too much
+
+11 · GRPO: Group Relative Policy Optimization
+
+Example. Math question, G = 4. Samples: o₁
+correct, o₂ wrong, o₃ wrong, o₄ correct.
+Rewards r = (1, 0, 0, 1). The group tells the
+model which of its own attempts to imitate.
+If all G answers get the same reward (all right
+or all wrong) the advantages are zero: no
+learning signal from that prompt (filter such
+prompts or use curriculum).
+
+Reward calculation: rule-based rewards
+
+11 · GRPO: Group Relative Policy Optimization
+
+Reward
+
+How computed
+
+Accuracy
+
+extract the final answer (e.g. inside \boxed{} or <answer> ) and compare; or run 1 if correct else
+unit tests
+
+Format
+
+regex check for <think>...</think><answer>...</answer>
+
+0.1 to 1 (small)
+
+Language
+consistency
+
+fraction of tokens in the target language (reduces language mixing)
+
+0 to 1
+
+Length shaping
+
+penalise overlong or reward concise correct answers
+
+small penalty
+
+Partial credit
+
+fraction of unit tests passed
+
+0 to 1
+
+Judge / RM
+(optional)
+
+for open-ended tasks
+
+scalar
+
+• Total reward = weighted sum of components
+• Rule-based rewards are hard to hack
+compared with a neural RM, but not
+impossible
+
+Typical value
+
+Sandbox code execution and enforce timeouts: reward
+functions run untrusted model output.
+
+Relative advantage
+
+• Normalise rewards within the group:
+zero mean, unit variance
+• Correct answers get positive advantage,
+wrong ones negative
+• The same Â_i is applied to every token
+of answer i (outcome supervision)
+• If the std is 0 (all equal) the advantage is
+
+11 · GRPO: Group Relative Policy Optimization
+
+Rewards
+
+mean std
+
+advantages
+
+(1, 0, 0,
+
+0.50
+
+0.50
+
+(+1.00, −1.00, −1.00,
++1.00)
+
+(1, 0, 0,
+
+0.25
+
+0.433 (+1.73, −0.58, −0.58,
+−0.58)
+
+(1, 1, 1,
+
+1.00
+
+0.00
+
+(0, 0, 0, 0): no signal
+
+A rare success (1 of 4) gets a large positive
+advantage (+1.73): GRPO strongly reinforces
+hard-won successes. (std here is the population
+std; implementations differ slightly and add a
+small epsilon.)
+
+The GRPO objective
+
+11 · GRPO: Group Relative Policy Optimization
+
+• ρ_{i,t} = π_θ(o_{i,t} | q, o_{i,<t}) /
+• The same clipped surrogate as PPO
+π_old(o_{i,t} | q, o_{i,<t}): the PPO token • The KL term is a loss, not reward shaping
+ratio
+• Often one gradient step per rollout
+• Â_i: group-relative advantage of answer
+batch: then π_old = π_θ and ρ = 1
+i, shared by all its tokens
+numerically (clipping inactive)
+• 1/|o_i| averages over tokens of each
+GRPO = PPO clip + group-normalised
+answer; 1/G over answers
+sequence advantages + KL loss, minus the
+critic.
+
+KL regularization in GRPO
+
+• Per-token k3 estimator: unbiased,
+always ≥ 0, low variance
+• Evaluated on tokens sampled from π_θ
+• Needs reference log-probs: a second
+forward pass (no gradients)
+
+11 · GRPO: Group Relative Policy Optimization
+
+Example. Token: π_θ = 0.5, π_ref = 0.4. Ratio
+π_ref/π_θ = 0.8: k3 = 0.8 − ln(0.8) − 1 =
+0.0231 (the naive log-ratio k1 would be
+0.2231).
+
+Use
+
+0.04
+
+DeepSeekMath setting (verify)
+
+0.001
+or 0
+
+recent reasoning RL often drops or
+minimises KL to explore (verify)
+
+higher
+
+alignment/safety where drift is risky
+
+The GRPO training loop
+
+11 · GRPO: Group Relative Policy Optimization
+
+for step in range(num_steps):
+prompts = sample_prompts(B)
+# 1. GROUP SAMPLING with the current (old) policy
+outputs = [[policy.generate(q, temperature=1.0) for _ in range(G)] for q in prompts]
+# 2. REWARDS: any function of (prompt, completion)
+rewards = [[reward_fn(q, o) for o in group] for q, group in zip(prompts, outputs)]
+# 3. GROUP-RELATIVE ADVANTAGES
+adv = [[(r - mean(g)) / (std(g) + 1e-6) for r in g] for g in rewards]
+# zero if std = 0
+# 4. LOG-PROBS under old policy, current policy and reference
+logp_old, logp_ref = old_logps(outputs), ref_logps(outputs)
+for epoch in range(mu):
+# often mu = 1
+logp = policy_logps(outputs)
+ratio = exp(logp - logp_old)
+surrogate = min(ratio * adv, clip(ratio, 1 - eps, 1 + eps) * adv)
+kl = exp(logp_ref - logp) - (logp_ref - logp) - 1
+# k3 per token
+loss = -(surrogate - beta * kl).mean_over_tokens()
+loss.backward(); clip_grad_norm_(params, 1.0); opt.step(); opt.zero_grad()
+
+Pseudocode. No value network anywhere: the baseline is the group mean.
+
+Training reasoning models with GRPO
+• Verifiable tasks (math with known
+answers, code with tests, logic puzzles)
+give a reliable reward
+• RL on outcome rewards made models
+lengthen their reasoning, check their
+work and backtrack, without being
+shown such traces (reported for
+DeepSeek-R1-Zero: 'aha moments';
+verify)
+• Often called RLVR: reinforcement
+learning with verifiable rewards
+
+11 · GRPO: Group Relative Policy Optimization
+
+R1-Zero (pure RL)
+Base model
+
+GRPO
+
+Reasoning emerges
+
+rule-based rewards
+
+long CoT, self-check
+
+R1 (multi-stage)
+Cold-start SFT
+
+Reasoning RL
+
+Rejection sampling
+
+Final RL
+
+few thousand CoT
+
+GRPO
+
++ SFT
+
+helpful, safe
+
+reward types: accuracy (checkable answers, tests), format (think/answer tags), later preference rewards
+
+R1-Zero: RL only. R1: cold start, RL, rejection sampling, final RL
+
+The DeepSeek-R1 recipe (as reported; verify) 11 · GRPO: Group Relative Policy Optimization
+Stage
+
+What
+
+Why
+
+R1-Zero
+
+GRPO directly on the base model,
+accuracy + format rewards
+
+shows reasoning can emerge from RL alone; but
+poor readability, language mixing
+
+1. Cold-start SFT
+
+a few thousand long chain-of-thought
+examples
+
+stabilises early RL, readable format
+
+2. Reasoning RL
+
+GRPO with accuracy, format, languageconsistency rewards
+
+improve reasoning
+
+3. Rejection
+sampling + SFT
+
+sample from the RL model, keep correct,
+add general data
+
+broaden skills, fix style
+
+4. Final RL
+
+RL for helpfulness and harmlessness (rule
++ preference rewards)
+
+alignment for all scenarios
+
+Distillation
+
+SFT smaller models on R1's outputs
+
+cheap strong small reasoners
+
+Takeaway for practitioners: SFT for format and style, RL for capability, then SFT/DPO to polish.
+
+GRPO with TRL
+
+11 · GRPO: Group Relative Policy Optimization
+
+import re
+from datasets import load_dataset
+from trl import GRPOConfig, GRPOTrainer
+def format_reward(completions, **kwargs):
+# reward functions receive the generated completions
+return [0.5 if re.search(r"<think>.*</think>\s*<answer>.*</answer>", c, re.S) else 0.0 for c in completions]
+def accuracy_reward(completions, answer, **kwargs):
+# extra dataset columns (here: answer) are passed as keyword args
+out = []
+for c, gold in zip(completions, answer):
+m = re.search(r"<answer>(.*?)</answer>", c, re.S)
+out.append(1.0 if m and m.group(1).strip() == str(gold).strip() else 0.0)
+return out
+ds = load_dataset("json", data_files="math_train.jsonl", split="train")
+
+# columns: prompt, answer
+
+args = GRPOConfig(output_dir="grpo-out", learning_rate=1e-6, per_device_train_batch_size=8, gradient_accumulation_steps=4,
+num_generations=8, max_prompt_length=512, max_completion_length=1024, beta=0.04, bf16=True, logging_steps=5,
+num_train_epochs=1)
+trainer = GRPOTrainer(model="Qwen/Qwen2.5-1.5B-Instruct", reward_funcs=[accuracy_reward, format_reward], args=args,
+train_dataset=ds)
+trainer.train()
+
+Illustrative; GRPOConfig names (num_generations, beta, max_completion_length) and dataset format can change between TRL versions
+(verify). Needs a GPU.
+
+Designing reward functions
+• Make it checkable: exact answer, tests,
+schema, regex
+• Partial credit for progress (tests passed)
+to avoid all-zero groups
+• Keep format rewards small so the model
+does not trade accuracy for tags
+• Normalise answers (strip, case, units,
+fractions) before comparing
+• Add anti-hacking checks: forbid hardcoded outputs, sandbox, limit tokens
+and time
+
+11 · GRPO: Group Relative Policy Optimization
+
+Hack
+
+Defence
+
+print the expected
+answer without
+reasoning
+
+require a reasoning
+section, check
+consistency
+
+return constants
+matching visible tests
+
+hidden tests, random
+inputs
+
+exploit regex with many require exactly one
+answer tags
+answer, strict parsing
+very long garbage to hit length cap and penalty
+the format
+switch language
+
+language-consistency
+reward
+
+GRPO hyper-parameters and compute
+
+11 · GRPO: Group Relative Policy Optimization
+
+Parameter
+
+Typical
+
+Notes
+
+Group size G ( num_generations )
+
+4 to 16 (up to 64)
+
+bigger = better baseline, more cost
+
+Prompts per step
+
+32 to 512
+
+samples per step = prompts x G
+
+Learning rate
+
+1e-6 (full), 1e-5 (LoRA)
+
+much smaller than SFT
+
+KL coefficient β
+
+0 to 0.04
+
+see KL slide
+
+Clip ε
+
+0.2 (some use asymmetric)
+
+Temperature
+
+0.7 to 1.0
+
+need diversity
+
+Max completion length
+
+512 to 8k+
+
+reasoning needs long budgets
+
+Updates per rollout (μ)
+
+1 (on-policy) to 4
+
+Generation dominates cost: use vLLM-based generation (TRL can integrate it) and keep reward
+functions fast.
+
+Known issues and variants
+
+11 · GRPO: Group Relative Policy Optimization
+
+Issue
+
+Explanation
+
+Fix / variant (verify)
+
+Std normalisation
+bias
+
+dividing by std up-weights very easy/hard
+prompts
+
+Dr. GRPO: remove std (and length)
+normalisation
+
+Length bias
+
+1/|o| per-answer averaging favours short correct
+and long wrong answers
+
+token-level loss aggregation (DAPO), Dr.
+GRPO
+
+Dead groups
+
+all equal rewards ⇒ zero advantage
+
+dynamic sampling: drop such prompts
+
+Entropy collapse
+
+policy becomes deterministic, stops exploring
+
+clip-higher (asymmetric ε), higher
+temperature, entropy bonus
+
+Ratio at sequence
+level
+
+token ratios noisy for long outputs
+
+GSPO: sequence-level ratio
+
+Reward hacking
+
+format or length exploits
+
+stricter reward functions, audits
+
+Overlong answers
+truncated
+
+no reward signal for cut-offs
+
+overlong shaping / soft penalty
+
+Names (Dr. GRPO, DAPO, GSPO) refer to recent papers: check the originals and your library's support.
+
+Section 11: key takeaways
+• GRPO = PPO without a critic: baseline =
+mean reward of G samples
+• Â_i = (r_i − mean) / std, shared by all
+tokens of answer i
+• Objective = clipped surrogate − β · KL (k3
+estimator)
+
+11 · GRPO: Group Relative Policy Optimization
+
+• Rule-based verifiable rewards (accuracy,
+format) drive reasoning
+• Watch dead groups, length and std bias,
+entropy collapse, reward hacking
+• Practical path: SFT → GRPO/DPO →
+evaluate → deploy
+
+IN THIS SECTION
+
+Saving and loading adapters
+Model merging
+Hugging Face Model Hub
+Gradio
+FastAPI
+LLM inference
+
+Deployment
+Turn a trained adapter into a reliable service.
+
+From training to serving
+
+12 · Deployment
+
+Train
+
+Save
+
+Merge
+
+Push
+
+Serve
+
+LoRA adapter
+
+adapter + config
+
+merge_and_unload
+
+HF Hub
+
+vLLM / FastAPI
+
+Keep the adapter separate
+
+Merge for simplest serving
+
+Gradio demo / FastAPI API
+
+small files, hot-swap many adapters
+
+one model, no adapter overhead
+
+UI for people, JSON for apps
+
+A typical path from trained adapter to a served model
+
+• Adapter (tens of MB): flexible, hot-swappable
+• Merged model (GBs): simplest serving, no adapter
+overhead
+• Quantised merged model: smaller and faster at some
+quality cost
+
+• Always re-run the evaluation gate on the artifact you
+will actually serve
+• Version everything: base model, adapter, data, config,
+code
+
+Saving and loading adapters
+# SAVE (only the adapter is written)
+trainer.model.save_pretrained("out/
+adapter")
+# adapter_model.safetensors +
+adapter_config.json
+tok.save_pretrained("out/adapter")
+# LOAD for inference
+from transformers import AutoModelForCausalLM
+from peft import PeftModel
+base =
+AutoModelForCausalLM.from_pretrained("metallama/Llama-3.1-8B",
+torch_dtype=torch.bfloat16, device_map="auto")
+model = PeftModel.from_pretrained(base, "out/
+adapter")
+model.eval()
+# several adapters on one base
+model.load_adapter("out/adapter-support",
+adapter_name="support")
+model.set_adapter("support")
+
+12 · Deployment
+
+• Adapter size ≈ trainable params x bytes: 8.4M x
+2 B (bf16) ≈ 17 MB; all-linear r=16 (40M) ≈ 80
+MB
+• adapter_config.json records the base model
+name and LoRA settings
+• Load the adapter on the same base version it
+was trained on
+• Save the tokenizer and chat template
+alongside
+An adapter trained on a 4-bit base can be loaded on
+a bf16 base: results differ slightly; evaluate the
+combination you deploy.
+
+Merging an adapter into the base
+
+12 · Deployment
+
+• Result is a standard Hugging Face
+model: any inference engine can serve it
+model =
+AutoPeftModelForCausalLM.from_pretrained("out/
+• Merge in bf16/fp16 from an
+adapter", torch_dtype=torch.bfloat16,
+unquantised base; verify outputs match
+device_map="auto")
+merged =
+the adapter model on a few prompts
+model.merge_and_unload()
+# W
+• Keep the original adapter for retraining
+<- W + (alpha/r) B A for every adapted
+layer
+and audits
+merged.save_pretrained("out/merged",
+• Merge only if you serve one task per
+safe_serialization=True)
+tok.save_pretrained("out/merged")
+model; otherwise keep adapters
+separate
+from peft import AutoPeftModelForCausalLM
+
+Merging models (not just adapters)
+• Task vector: τ = θ_ft − θ_base. Add
+several (scaled) task vectors to one base:
+task arithmetic
+• Linear / model soup: average weights of
+models fine-tuned from the same base
+• SLERP: interpolate along the sphere
+between two models
+• TIES / DARE: trim small or random deltas,
+resolve sign conflicts before merging
+(verify details)
+• Tools: mergekit
+
+12 · Deployment
+
+Example. A weight has base value 1.00;
+model A moved it +0.40, model B −0.10; λ =
+0.5: merged = 1.00 + 0.5 x (0.40 − 0.10) =
+1.15.
+Merges work only for models from the same
+base and tokenizer. Always evaluate the
+merged model: interference can silently hurt
+skills.
+
+Hugging Face Model Hub
+
+12 · Deployment
+
+• Model card: intended use, base model,
+training data, hyper-parameters,
+evaluation results, limitations, licence
+merged.push_to_hub("myorg/support• Use safetensors; tag revisions for
+bot-8b", private=True)
+tok.push_to_hub("myorg/support-bot-8b",
+versions
+private=True)
+• Private or gated repos for restricted
+# or only the adapter
+model.push_to_hub("myorg/support-botmodels
+lora")
+• Check licences: base model (e.g.
+HfApi().upload_file(path_or_fileobj="README.md",
+community licences) and training data
+path_in_repo="README.md", repo_id="myorg/
+• Never push secrets, private data, or
+support-bot-8b")
+models trained on data you may not
+release
+# login once: huggingface-cli login
+(token with write access)
+from huggingface_hub import HfApi
+
+A Gradio demo
+import gradio as gr
+from threading import Thread
+from transformers import TextIteratorStreamer
+def chat(message, history):
+msgs = [{"role": m["role"], "content": m["content"]}
+for m in history] + [{"role": "user", "content": message}]
+ids = tok.apply_chat_template(msgs,
+add_generation_prompt=True,
+return_tensors="pt").to(model.device)
+streamer = TextIteratorStreamer(tok,
+skip_prompt=True, skip_special_tokens=True)
+Thread(target=model.generate,
+kwargs=dict(input_ids=ids, max_new_tokens=512,
+do_sample=True, temperature=0.7,
+streamer=streamer)).start()
+text = ""
+for piece in streamer:
+text += piece
+yield text
+stream tokens to the UI
+
+12 · Deployment
+
+• Gradio: fastest way to a shareable UI; deploy on Hugging
+Face Spaces (add requirements.txt , choose GPU
+hardware)
+• Good for demos and internal tools; not a highthroughput production server
+• Add rate limits and authentication for public demos
+• Use the same chat template and generation settings as
+evaluation
+
+gr.ChatInterface(chat, type="messages", title="Support
+bot").launch()
+
+Serving with FastAPI
+
+12 · Deployment
+
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+import torch
+app = FastAPI()
+class ChatRequest(BaseModel):
+messages: list[dict]
+max_new_tokens: int = Field(256, le=1024)
+bound the cost of a request
+
+• Load the model once; never per request
+• Validate and bound inputs (tokens, length)
+• Add auth, rate limiting, timeouts, request logging
+• model.generate in a web worker serves one request at a
+time: low throughput
+• For real traffic put an inference engine (vLLM, TGI) behind
+your API
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+ids = tok.apply_chat_template(req.messages,
+add_generation_prompt=True,
+return_tensors="pt").to(model.device)
+with torch.inference_mode():
+out = model.generate(ids,
+max_new_tokens=req.max_new_tokens, do_sample=False)
+return {"reply": tok.decode(out[0][ids.shape[1]:],
+skip_special_tokens=True)}
+# run: uvicorn app:app --host 0.0.0.0 --port 8000
+the model ONCE at start-up)
+
+(load
+
+LLM inference basics
+• Prefill: process the whole prompt in
+parallel (compute-bound), produces the
+first token
+• Decode: generate one token per step
+(memory-bandwidth-bound), reads all
+weights each step
+• KV cache: stores keys and values of past
+tokens to avoid recomputation
+• Metrics: TTFT (time to first token),
+tokens/s per user, throughput, p95
+latency
+
+12 · Deployment
+
+Example. Llama-2-7B (L = 32, 32 KV heads,
+d_head = 128, fp16 b = 2): 2 x 32 x 32 x 128 x
+2 = 524,288 B = 0.5 MB/token; a 4096-token
+sequence needs 2.0 GB. With 8 KV heads
+(GQA): 0.125 MB/token, 8k tokens = 1.0 GB.
+
+KV cache memory
+
+12 · Deployment
+
+MHA, 32 KV heads (Llama-2-7B)
+
+0.500 MB per token
+GQA, 8 KV heads (Llama-3-8B style)
+
+0.125 MB per token
+
+x 4096 tokens: 2.0 GB vs 0.5 GB (per sequence, fp16)
+KV cache per token for multi-head versus grouped-query attention
+
+• KV cache grows linearly with sequence length and
+with the number of concurrent requests
+• Serving memory = weights + KV cache + activations
+• Grouped-query attention and PagedAttention
+reduce waste and fragmentation
+
+Example. A 24 GB GPU, 7B model in fp16 (14 GB), about 8
+GB for cache: at 0.5 MB/token that is about 16,000 cached
+tokens in total across all requests (e.g. 4 requests of 4k):
+memory limits concurrency.
+
+Inference engines
+
+12 · Deployment
+
+Engine
+
+Strengths
+
+Use when
+
+vLLM
+
+PagedAttention, continuous batching, OpenAIcompatible API, LoRA adapters, quantisation
+
+general GPU serving, high
+throughput
+
+TGI (Hugging Face) production server, tensor parallelism, streaming
+
+HF ecosystem
+
+SGLang
+
+fast scheduling, structured generation
+
+agents, structured outputs
+
+TensorRT-LLM
+
+NVIDIA-optimised kernels
+
+max performance on
+NVIDIA
+
+llama.cpp /
+Ollama
+
+GGUF quantised models, CPU and Apple silicon
+
+local, edge, laptops
+
+Transformers
+
+simple
+
+prototypes only
+
+generate
+
+Feature sets change quickly: check current documentation (verify).
+
+Quantisation for serving
+Format
+
+Weights
+(7B)
+
+Notes
+
+bf16 / fp16
+
+14 GB
+
+baseline quality
+
+FP8 / INT8
+
+7 GB
+
+small loss; hardware
+support needed
+
+AWQ / GPTQ
+(4-bit)
+
+3.5-4 GB post-training
+quantisation for GPUs
+
+GGUF
+(Q4_K_M etc.)
+
+4-5 GB
+
+llama.cpp / Ollama,
+CPU friendly
+
+bitsandbytes
+NF4
+
+about 4
+GB
+
+mainly for QLoRA
+training and quick
+loading
+
+12 · Deployment
+
+• Quantise the merged model; re-evaluate
+(task metric, regression suite)
+• 4-bit costs a little quality, especially on
+small models, maths and code
+• Calibration data should resemble your
+traffic (AWQ/GPTQ)
+• Bandwidth-bound decode gets faster
+with smaller weights
+
+Serving many adapters (multi-LoRA)
+# vLLM: one base model, several LoRA
+adapters selected per request
+vllm serve meta-llama/Llama-3.1-8BInstruct \
+--enable-lora --max-loras 4 --maxlora-rank 64 \
+--lora-modules support=/adapters/
+support legal=/adapters/legal
+# client: choose the adapter by model
+name (OpenAI-compatible API)
+curl localhost:8000/v1/chat/completions H "Content-Type: application/json" \
+-d '{"model": "support", "messages":
+[{"role": "user", "content": "Where is my
+order?"}]}'
+
+12 · Deployment
+
+• One GPU serves many customers/tasks:
+the base is shared; adapters are small
+• Per-adapter overhead is small; switching
+is cheap
+• Flags change between versions (verify)
+• Versioning: name adapters with version
+tags; keep a rollback
+
+Cost and latency: a worked example
+
+Example. GPU at 2.00 per hour sustaining
+1,500 output tokens/s (batched): cost = 2 /
+(1500 x 3600) x 1e6 = 0.37 per million tokens
+(illustrative; real throughput depends on
+model, batching, lengths).
+
+• Utilisation matters: an idle GPU still costs
+per hour
+• Batching raises throughput but adds
+latency
+
+12 · Deployment
+
+Lever
+
+Effect
+
+Quantise (FP8/4-bit)
+
+more tokens/s,
+smaller memory
+
+Continuous batching
+
+higher GPU
+utilisation
+
+Shorter prompts (fine-tuning less prefill compute
+removes few-shot)
+Smaller fine-tuned model vs lower cost per
+large API model
+request
+Prefix caching
+
+reuse shared
+prompt KV
+
+Production checklist for a fine-tuned model
+
+12 · Deployment
+
+Area
+
+Check
+
+Quality gate
+
+task metric above baseline with interval; regression suite; safety set; format validity
+
+Artifact
+
+serve exactly what you evaluated (merged/quantised, same template and dtype)
+
+Versioning
+
+base model, adapter, data snapshot, code, hyper-parameters, evaluation report
+
+Safety
+
+input/output filters, rate limits, authentication, prompt-injection tests
+
+Observability
+
+latency (p50/p95), tokens, errors, refusal rate, quality sampling, drift
+
+Rollout
+
+canary, shadow traffic, instant rollback to the previous version
+
+Data and legal
+
+licences (base model, data), PII in training data, retention, user consent
+
+Retraining plan feedback loop, new evaluation cases from failures
+
+Section 12: key takeaways
+
+12 · Deployment
+
+• Adapters: small, versioned, hot• Gradio for demos; FastAPI for APIs;
+swappable; merge for the simplest
+vLLM/TGI for throughput
+serving
+• KV cache and weights set GPU memory;
+• Merge in bf16; model merging (task
+quantise for serving and re-evaluate
+arithmetic, SLERP, TIES) needs evaluation • Ship behind a quality gate, with
+• Push to the Hub with a model card; mind
+monitoring and rollback
+licences
+
+IN THIS SECTION
+
+Choosing a method
+End-to-end recipe
+Formula sheet
+Glossary
+References
+
+Putting It Together
+A decision guide, a recipe and a reference page.
+
+Which technique when?
+
+13 · Putting It Together
+
+Situation
+
+Technique
+
+Why
+
+Need a consistent format, tone, or task skill
+
+SFT with LoRA / QLoRA
+
+cheap, effective, reversible
+
+Limited GPU memory, large model
+
+QLoRA
+
+4-bit base, adapters in bf16
+
+Outputs fine but not preferred (style, safety,
+helpfulness)
+
+DPO on preference pairs
+
+no RL loop, stable
+
+Need to train a reward signal from human labels
+
+Reward model (BradleyTerry)
+
+also for best-of-n and
+evaluation
+
+Online optimisation against a learned reward, big
+team
+
+RLHF with PPO
+
+on-policy, flexible, costly
+
+Verifiable tasks: maths, code, structured output
+
+GRPO / RLVR
+
+no critic, rule-based rewards
+
+Knowledge that changes
+
+RAG, not fine-tuning
+
+update documents, not
+weights
+
+Serve many tasks on one GPU
+
+Multi-LoRA serving
+
+shared base
+
+A practical end-to-end recipe
+
+13 · Putting It Together
+
+1. Define success: metric, baseline (base model + best prompt), evaluation set, release
+gate
+2. Prepare data: clean, deduplicate, chat template, mask prompt, split by group
+3. SFT with QLoRA/LoRA (r = 16, lr 2e-4, 1-3 epochs); evaluate vs baseline and
+regressions
+4. If needed, preference tune: build on-policy pairs; DPO (β = 0.1, lr 5e-6 with LoRA);
+judge + human evaluation
+5. For reasoning/verifiable tasks: GRPO with rule-based rewards (after SFT)
+6. Merge adapter (bf16), optionally quantise; re-run the gate on the served artifact
+7. Deploy behind vLLM/TGI; monitor; collect failures into the next evaluation and
+training set
+Most of the value comes from steps 1 and 2: a clear metric and clean data.
+
+Formula sheet (1/2): SFT and PEFT
+Concept
+
+13 · Putting It Together
+
+Formula
+
+Pre-training loss
+SFT loss (response tokens)
+
+Perplexity
+LoRA
+LoRA parameters
+4-bit block quantisation
+Double quantization
+Effective batch
+KV cache per token
+
+Formula sheet (2/2): alignment and RL
+Concept
+
+13 · Putting It Together
+
+Formula
+
+KL divergence
+Alignment objective
+Optimal policy
+Bradley-Terry / RM loss
+DPO loss
+GAE
+PPO clip
+GRPO advantage
+GRPO KL (k3)
+
+Glossary
+• SFT: supervised fine-tuning
+• PEFT: parameter-efficient
+fine-tuning
+• LoRA: low-rank adaptation
+• QLoRA: LoRA on a 4-bit
+base
+• NF4: NormalFloat 4-bit data
+type
+• Chat template: message-totoken format
+
+13 · Putting It Together
+
+• Policy: the model being
+trained
+• Reference: frozen anchor
+model
+• Reward model: scalar scorer
+of responses
+• Bradley-Terry: pairwise
+preference model
+• KL: divergence between
+distributions
+• DPO: direct preference
+optimisation
+
+• RLHF: RL from human
+feedback
+• PPO: proximal policy
+optimisation
+• GAE: generalised advantage
+estimation
+• GRPO: group relative policy
+optimisation
+• RLVR: RL with verifiable
+rewards
+• KV cache: stored attention
+keys/values
+
+References and further reading (verify details)
+• Hu et al., LoRA (2021)
+• Dettmers et al., QLoRA (2023)
+• Ouyang et al., InstructGPT (2022)
+• Zhou et al., LIMA (2023)
+• Wei et al., FLAN (2021); Wang et al., SelfInstruct (2022)
+• Bai et al., Constitutional AI (2022)
+• Bradley and Terry (1952)
+
+13 · Putting It Together
+
+• Rafailov et al., DPO (2023)
+• Schulman et al., PPO (2017) and GAE
+(2015)
+• Gao et al., reward model overoptimisation (2022)
+• Shao et al., DeepSeekMath / GRPO (2024)
+• DeepSeek-AI, DeepSeek-R1 (2025)
+• Kwon et al., vLLM / PagedAttention (2023)
+• Docs: Hugging Face TRL, PEFT,
+transformers, vLLM
+
+Citations are given from memory: check titles, authors and years before citing. Library APIs change
+quickly: pin versions and read the release notes.

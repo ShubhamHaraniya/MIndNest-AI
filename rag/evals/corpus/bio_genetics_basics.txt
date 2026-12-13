@@ -1,0 +1,19 @@
+Genetics: Study Notes
+
+Gregor Mendel studied inheritance in garden pea plants during the 1860s. He crossed plants with contrasting traits, such as tall and short stems, and counted the offspring of several generations. His work was published in 1866 and was ignored until it was rediscovered in 1900.
+
+Mendel's law of segregation says that every individual carries two alleles for a trait and that these separate during gamete formation, so each gamete gets only one. His law of independent assortment says that the alleles of different genes are inherited independently, which holds for genes that lie on different chromosomes.
+
+A cross between two heterozygous tall plants (Tt x Tt) gives offspring in the genotype ratio 1 TT : 2 Tt : 1 tt and the phenotype ratio 3 tall : 1 short. A dihybrid cross between two plants heterozygous for two genes gives a phenotype ratio of 9 : 3 : 3 : 1.
+
+A test cross is a cross of an individual that shows the dominant phenotype with a homozygous recessive individual. It is used to find out whether the dominant individual is homozygous or heterozygous. If any offspring show the recessive trait, the dominant parent must have been heterozygous.
+
+In incomplete dominance the heterozygote looks intermediate between the two homozygotes, as in pink flowers from a red and a white parent. In codominance both alleles are expressed fully, as in the AB blood group, where the A and B alleles are both active.
+
+DNA is a double helix of two strands made of nucleotides. The bases pair according to fixed rules: adenine pairs with thymine through two hydrogen bonds, and guanine pairs with cytosine through three hydrogen bonds. In RNA, thymine is replaced by uracil.
+
+DNA replication is semi-conservative: each new molecule has one old strand and one new strand. The enzyme helicase unwinds the helix, DNA polymerase adds new nucleotides, and the enzyme ligase joins the fragments on the lagging strand. The Meselson-Stahl experiment of 1958 confirmed this mechanism by growing bacteria in heavy nitrogen.
+
+Gene expression has two steps. In transcription, RNA polymerase copies a gene into messenger RNA in the nucleus. In translation, ribosomes read the messenger RNA three bases at a time, and each codon specifies one amino acid. There are 64 codons, of which 61 code for amino acids and 3 are stop codons, and the codon AUG is the start codon.
+
+Down syndrome is caused by an extra copy of chromosome 21, giving a person 47 chromosomes. It is a result of non-disjunction, in which a pair of chromosomes fails to separate during meiosis.

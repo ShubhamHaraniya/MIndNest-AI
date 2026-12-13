@@ -1,0 +1,25 @@
+Biology Quick Revision Sheet: Photosynthesis and Respiration
+
+Flashcard. Where does the oxygen released in photosynthesis come from? From water, split by Photosystem II (photolysis), not from carbon dioxide.
+
+Flashcard. Which enzyme fixes CO2 in the Calvin cycle? RuBisCO. Where does the Calvin cycle run? In the stroma. Where do the light reactions run? In the thylakoid membrane.
+
+Flashcard. What does making one glucose cost the Calvin cycle? Six turns of the cycle, 18 ATP and 12 NADPH.
+
+Flashcard. Reaction centres: Photosystem II uses P680 and Photosystem I uses P700. The final electron acceptor of the light reactions is NADP+, which becomes NADPH.
+
+Flashcard. Which plants use the C4 pathway and which use CAM? C4: maize and sugarcane. CAM: cacti and pineapple, which open their stomata only at night.
+
+Flashcard. Which colours does chlorophyll absorb? Blue-violet and red. Green is reflected, so leaves look green.
+
+Flashcard. How much ATP does aerobic respiration give per glucose? About 30 to 32 ATP (older books say 36 to 38). Glycolysis alone nets 2 ATP.
+
+Flashcard. What is the final electron acceptor of cellular respiration? Oxygen, which ends up in water. Do not mix it up with NADP+, which belongs to photosynthesis.
+
+Flashcard. What does fermentation produce? Lactate in muscle cells, and ethanol plus CO2 in yeast. Only 2 ATP per glucose.
+
+Flashcard. What is the respiratory quotient of carbohydrate? 1.0. Fats are about 0.7.
+
+Flashcard. Compare the two processes. Photosynthesis happens in chloroplasts and stores energy in glucose, while respiration happens in cytoplasm and mitochondria and releases that energy as ATP. The equations are the reverse of each other.
+
+Exam tip. Examiners like the phrase proton gradient. In both chloroplasts and mitochondria, protons flow through ATP synthase to make ATP.

@@ -1,0 +1,17 @@
+Sorting Algorithms: Study Notes
+
+Bubble sort, selection sort and insertion sort take O(n squared) time in the worst case. Insertion sort is the best of the three in practice: it takes O(n) time when the input is already sorted, and it is fast on small or nearly sorted arrays. Selection sort always makes about n squared / 2 comparisons but only n swaps.
+
+Merge sort splits the array in halves, sorts each half and merges the two sorted halves. It takes O(n log n) time in every case and is stable, but it needs O(n) extra memory for the merge step. It is the usual choice for sorting linked lists and for external sorting of data that does not fit in memory.
+
+Quicksort chooses a pivot, partitions the array into elements smaller and larger than the pivot, and sorts the two parts recursively. Its average time is O(n log n) and it works in place, which makes it very fast in practice. Its worst case is O(n squared), which happens when the pivot is always the smallest or largest element, for example on a sorted array with the first element as pivot. Choosing a random pivot or the median of three makes the worst case very unlikely. Quicksort is not stable.
+
+Heapsort builds a max-heap from the array and then repeatedly moves the largest element to the end. It takes O(n log n) time in every case and O(1) extra space, but it is not stable and it is slower than quicksort in practice because it jumps around in memory.
+
+A sorting algorithm is stable if equal keys keep their original relative order. Stability matters when sorting records by several keys in turn, for example sorting students by name and then by grade. Merge sort and insertion sort are stable, while quicksort and heapsort are not.
+
+No algorithm that sorts by comparing elements can beat O(n log n) in the worst case. A decision tree with n! possible outcomes has height at least log2(n!), which grows like n log n. Counting sort avoids comparisons: it counts how many times each key occurs and runs in O(n + k) time for integer keys in the range 0 to k. Radix sort applies a stable counting sort to one digit at a time.
+
+Timsort is the hybrid algorithm used by Python's sorted() and list.sort() and by Java for objects. It finds the runs of already ordered elements in the data, extends short runs with insertion sort and then merges the runs as merge sort does. It is stable, takes O(n) time on data that is already sorted and O(n log n) in the worst case.
+
+Binary search finds a value in a sorted array in O(log n) time by repeatedly halving the range that can contain it. It cannot be used on unsorted data, and on a linked list it loses its advantage because reaching the middle element takes O(n) time.

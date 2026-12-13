@@ -1,0 +1,25 @@
+Photosynthesis: Study Notes
+
+Photosynthesis is the process by which green plants, algae and some bacteria convert light energy into chemical energy stored in glucose. The overall equation is 6CO2 + 6H2O + light energy -> C6H12O6 + 6O2. In plants the process takes place inside chloroplasts, organelles that contain the green pigment chlorophyll.
+
+A chloroplast is bounded by an outer and an inner membrane that enclose the stroma, a fluid-filled space where sugars are built. Floating in the stroma are stacks of flattened sacs called thylakoids, and one stack is called a granum. The thylakoid membrane carries the photosystems and the ATP synthase enzyme, and the space inside a thylakoid is the lumen.
+
+Chlorophyll a is the main photosynthetic pigment. It absorbs mostly blue-violet light, at about 430 nm, and red light, at about 662 nm. Chlorophyll b and the carotenoids are accessory pigments that pass the energy they capture to chlorophyll a. Green light is reflected rather than absorbed, which is why leaves look green.
+
+The light-dependent reactions occur in the thylakoid membrane. Photosystem II absorbs light at a reaction centre called P680 and splits water, a step known as photolysis, which releases oxygen, protons and electrons. The electrons travel down an electron transport chain to Photosystem I, whose reaction centre is called P700. At the end of the chain NADP+ is reduced to NADPH.
+
+As electrons move along the chain, protons are pumped into the thylakoid lumen and build up a proton gradient. The protons flow back out through ATP synthase, which makes ATP from ADP and phosphate in a process called photophosphorylation. The oxygen released by photosynthesis comes from water, not from carbon dioxide.
+
+The Calvin cycle, also called the light-independent reactions, takes place in the stroma. It has three phases: carbon fixation, reduction and regeneration. In carbon fixation the enzyme RuBisCO attaches CO2 to a five-carbon sugar, ribulose bisphosphate (RuBP), forming an unstable six-carbon compound that splits at once into two molecules of 3-phosphoglycerate (3-PGA).
+
+In the reduction phase, ATP and NADPH from the light reactions convert 3-PGA into glyceraldehyde 3-phosphate (G3P). For every three CO2 molecules fixed, six G3P molecules are made, but only one leaves the cycle to build glucose; the other five are used to regenerate RuBP. Making one glucose therefore takes six turns of the cycle, 18 ATP and 12 NADPH.
+
+RuBisCO is the most abundant enzyme on Earth, but it also reacts with oxygen in a wasteful process called photorespiration. Photorespiration gets worse at high temperature, because warm leaves close their stomata, the carbon dioxide inside the leaf runs low and oxygen builds up.
+
+C4 plants such as maize and sugarcane first fix CO2 into a four-carbon acid with the enzyme PEP carboxylase in mesophyll cells, then pass it to bundle-sheath cells where the Calvin cycle runs. This keeps CO2 concentrated around RuBisCO and reduces photorespiration. CAM plants such as cacti and pineapple open their stomata only at night to save water and store CO2 as malic acid.
+
+Three main factors limit the rate of photosynthesis: light intensity, carbon dioxide concentration and temperature. At low light the rate rises in proportion to light intensity. At high light the rate levels off because another factor, usually CO2 or temperature, has become limiting. Most Calvin cycle enzymes work best between 25 and 35 degrees Celsius and are denatured above about 45 degrees Celsius.
+
+Jan Ingenhousz showed in 1779 that only the green parts of a plant release oxygen, and only in sunlight. In 1882 Theodor Engelmann split sunlight with a prism over a green alga filament and found that aerobic bacteria gathered at the blue and red regions, showing where the most oxygen was being released.
+
+Only about 1 to 2 percent of the sunlight reaching a crop in the field ends up as chemical energy. The theoretical maximum efficiency is about 4.6 percent for C3 plants and about 6 percent for C4 plants, because most light is the wrong wavelength, is reflected, or is lost as heat.
